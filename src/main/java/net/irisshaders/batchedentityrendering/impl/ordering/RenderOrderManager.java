@@ -1,12 +1,11 @@
 package net.irisshaders.batchedentityrendering.impl.ordering;
 
 import net.irisshaders.batchedentityrendering.impl.TransparencyType;
-import net.minecraft.client.renderer.RenderType;
-
+import net.minecraft.client.render.RenderLayer;
 import java.util.List;
 
 public interface RenderOrderManager {
-	void begin(RenderType type);
+	void begin(RenderLayer type);
 
 	void startGroup();
 
@@ -18,5 +17,5 @@ public interface RenderOrderManager {
 
 	void resetType(TransparencyType type);
 
-	List<RenderType> getRenderOrder();
+	List<RenderLayer> getRenderOrder();
 }

@@ -1,12 +1,12 @@
 package net.irisshaders.iris.compat.sodium.impl.vertex_format;
 
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import net.caffeinemc.mods.sodium.api.vertex.serializer.VertexSerializer;
 import net.irisshaders.iris.compat.sodium.impl.vertex_format.entity_xhfp.QuadViewEntity;
 import net.irisshaders.iris.uniforms.CapturedRenderingState;
 import net.irisshaders.iris.vertices.IrisVertexFormats;
 import net.irisshaders.iris.vertices.NormI8;
 import net.irisshaders.iris.vertices.NormalHelper;
+import net.minecraft.client.render.VertexFormats;
 import org.joml.Vector3f;
 import org.lwjgl.system.MemoryUtil;
 
@@ -20,13 +20,13 @@ public class GlyphExtVertexSerializer implements VertexSerializer {
 	private static final int OFFSET_TANGENT = 46;
 	private static final QuadViewEntity.QuadViewEntityUnsafe quad = new QuadViewEntity.QuadViewEntityUnsafe();
 	private static final Vector3f saveNormal = new Vector3f();
-	private static final int STRIDE = IrisVertexFormats.GLYPH.getVertexSize();
+	private static final int STRIDE = IrisVertexFormats.GLYPH.getVertexSizeByte();
 
 	private static void endQuad(float uSum, float vSum, long src, long dst) {
 		uSum *= 0.25f;
 		vSum *= 0.25f;
 
-		quad.setup(src, IrisVertexFormats.GLYPH.getVertexSize());
+		quad.setup(src, IrisVertexFormats.GLYPH.getVertexSizeByte());
 
 		float normalX, normalY, normalZ;
 
@@ -63,8 +63,8 @@ public class GlyphExtVertexSerializer implements VertexSerializer {
 			MemoryUtil.memPutShort(dst + 34, (short) CapturedRenderingState.INSTANCE.getCurrentRenderedBlockEntity());
 			MemoryUtil.memPutShort(dst + 36, (short) CapturedRenderingState.INSTANCE.getCurrentRenderedItem());
 
-			src += DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP.getVertexSize();
-			dst += IrisVertexFormats.GLYPH.getVertexSize();
+			src += VertexFormats.POSITION_COLOR_TEXTURE_LIGHT.getVertexSizeByte();
+			dst += IrisVertexFormats.GLYPH.getVertexSizeByte();
 		}
 
 		endQuad(uSum, vSum, src, dst);

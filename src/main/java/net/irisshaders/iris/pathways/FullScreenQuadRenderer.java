@@ -1,13 +1,13 @@
 package net.irisshaders.iris.pathways;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.VertexBuffer;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import net.irisshaders.iris.gl.IrisRenderSystem;
 import net.irisshaders.iris.helpers.VertexBufferHelper;
+import net.minecraft.client.gl.VertexBuffer;
+import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.BufferRenderer;
+import net.minecraft.client.render.VertexFormat;
+import net.minecraft.client.render.VertexFormats;
 
 /**
  * Renders a full-screen textured quad to the screen. Used in composite / deferred rendering.
@@ -18,13 +18,13 @@ public class FullScreenQuadRenderer {
 	private final VertexBuffer quad;
 
 	private FullScreenQuadRenderer() {
-		BufferBuilder bufferBuilder = new BufferBuilder(DefaultVertexFormat.POSITION_TEX.getVertexSize() * 4);
-		bufferBuilder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-		bufferBuilder.vertex(0.0F, 0.0F, 0.0F).uv(0.0F, 0.0F).endVertex();
-		bufferBuilder.vertex(1.0F, 0.0F, 0.0F).uv(1.0F, 0.0F).endVertex();
-		bufferBuilder.vertex(1.0F, 1.0F, 0.0F).uv(1.0F, 1.0F).endVertex();
-		bufferBuilder.vertex(0.0F, 1.0F, 0.0F).uv(0.0F, 1.0F).endVertex();
-		BufferBuilder.RenderedBuffer renderedBuffer = bufferBuilder.end();
+		BufferBuilder bufferBuilder = new BufferBuilder(VertexFormats.POSITION_TEXTURE.getVertexSizeByte() * 4);
+		bufferBuilder.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE);
+		bufferBuilder.vertex(0.0F, 0.0F, 0.0F).texture(0.0F, 0.0F).next();
+		bufferBuilder.vertex(1.0F, 0.0F, 0.0F).texture(1.0F, 0.0F).next();
+		bufferBuilder.vertex(1.0F, 1.0F, 0.0F).texture(1.0F, 1.0F).next();
+		bufferBuilder.vertex(0.0F, 1.0F, 0.0F).texture(0.0F, 1.0F).next();
+		BufferBuilder.BuiltBuffer renderedBuffer = bufferBuilder.end();
 
 		quad = new VertexBuffer(VertexBuffer.Usage.STATIC);
 		quad.bind();
@@ -43,7 +43,7 @@ public class FullScreenQuadRenderer {
 	public void begin() {
 		((VertexBufferHelper) quad).saveBinding();
 		RenderSystem.disableDepthTest();
-		BufferUploader.reset();
+		BufferRenderer.reset();
 		quad.bind();
 	}
 

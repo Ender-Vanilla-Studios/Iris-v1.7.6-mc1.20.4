@@ -1,23 +1,22 @@
 package net.irisshaders.iris.gui.option;
 
-import net.minecraft.client.OptionInstance;
-import net.minecraft.client.Options;
-import net.minecraft.client.gui.components.AbstractWidget;
-
 import java.util.function.Consumer;
+import net.minecraft.client.gui.widget.ClickableWidget;
+import net.minecraft.client.option.GameOptions;
+import net.minecraft.client.option.SimpleOption;
 
-public class ShadowDistanceOption<T> extends OptionInstance<T> {
-	private final TooltipSupplier<T> tooltipSupplier;
+public class ShadowDistanceOption<T> extends SimpleOption<T> {
+	private final TooltipFactory<T> tooltipSupplier;
 
-	public ShadowDistanceOption(String string, TooltipSupplier<T> arg, CaptionBasedToString<T> arg2, OptionInstance.ValueSet<T> arg3, T object, Consumer<T> consumer) {
+	public ShadowDistanceOption(String string, TooltipFactory<T> arg, ValueTextGetter<T> arg2, SimpleOption.Callbacks<T> arg3, T object, Consumer<T> consumer) {
 		super(string, arg, arg2, arg3, object, consumer);
 
 		this.tooltipSupplier = arg;
 	}
 
 	@Override
-	public AbstractWidget createButton(Options options, int x, int y, int width) {
-		AbstractWidget widget = super.createButton(options, x, y, width);
+	public ClickableWidget createWidget(GameOptions options, int x, int y, int width) {
+		ClickableWidget widget = super.createWidget(options, x, y, width);
 
 		widget.active = IrisVideoSettings.isShadowDistanceSliderEnabled();
 

@@ -37,7 +37,7 @@ import net.irisshaders.iris.targets.RenderTarget;
 import net.irisshaders.iris.uniforms.CommonUniforms;
 import net.irisshaders.iris.uniforms.FrameUpdateNotifier;
 import net.irisshaders.iris.uniforms.custom.CustomUniforms;
-import net.minecraft.client.Minecraft;
+import net.minecraft.client.MinecraftClient;
 import org.lwjgl.opengl.GL15C;
 import org.lwjgl.opengl.GL20C;
 import org.lwjgl.opengl.GL30C;
@@ -192,8 +192,8 @@ public class ShadowCompositeRenderer {
 					ranCompute = true;
 					computeProgram.use();
 					this.customUniforms.push(computeProgram);
-					com.mojang.blaze3d.pipeline.RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
-					computeProgram.dispatch(main.width, main.height);
+					net.minecraft.client.gl.Framebuffer main = MinecraftClient.getInstance().getFramebuffer();
+					computeProgram.dispatch(main.textureWidth, main.textureHeight);
 				}
 			}
 

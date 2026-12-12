@@ -1,8 +1,8 @@
 package net.irisshaders.iris.layer;
 
-import net.minecraft.client.renderer.RenderStateShard;
+import net.minecraft.client.render.RenderPhase;
 
-public final class EntityRenderStateShard extends RenderStateShard {
+public final class EntityRenderStateShard extends RenderPhase {
 	public static final EntityRenderStateShard INSTANCE = new EntityRenderStateShard();
 
 	private EntityRenderStateShard() {

@@ -2,12 +2,6 @@ package net.irisshaders.iris.compat.sodium.mixin.clouds;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexBuffer;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import me.jellysquid.mods.sodium.client.render.immediate.CloudRenderer;
 import net.caffeinemc.mods.sodium.api.vertex.format.VertexFormatDescription;
 import net.caffeinemc.mods.sodium.api.vertex.format.common.ColorVertex;
@@ -18,14 +12,19 @@ import net.irisshaders.iris.pipeline.ShaderRenderingPipeline;
 import net.irisshaders.iris.pipeline.WorldRenderingPipeline;
 import net.irisshaders.iris.pipeline.programs.ShaderKey;
 import net.irisshaders.iris.vertices.IrisVertexFormats;
-import net.minecraft.client.CloudStatus;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.FogRenderer;
-import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.gl.VertexBuffer;
+import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.option.CloudRenderMode;
+import net.minecraft.client.render.BackgroundRenderer;
+import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.Tessellator;
+import net.minecraft.client.render.VertexFormat;
+import net.minecraft.client.render.VertexFormats;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.world.ClientWorld;
+import net.minecraft.util.math.Vec3d;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL30C;
@@ -42,10 +41,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(CloudRenderer.class)
 public abstract class MixinCloudRenderer {
 	@Shadow
-	private ShaderInstance shader;
+	private ShaderProgram shader;
 	@Shadow
 	@Final
-	private FogRenderer.FogData fogData;
+	private BackgroundRenderer.FogData fogData;
 	@Unique
 	private VertexBuffer vertexBufferWithNormals;
 	@Unique
@@ -63,48 +62,48 @@ public abstract class MixinCloudRenderer {
 	protected abstract void rebuildGeometry(BufferBuilder bufferBuilder, int cloudDistance, int centerCellX, int centerCellZ);
 
 	@Shadow
-	protected abstract void applyFogModifiers(ClientLevel world, FogRenderer.FogData fogData, LocalPlayer player, int cloudDistance, float tickDelta);
+	protected abstract void applyFogModifiers(ClientWorld world, BackgroundRenderer.FogData fogData, ClientPlayerEntity player, int cloudDistance, float tickDelta);
 
 	@Shadow
-	private CloudStatus cloudRenderMode;
+	private CloudRenderMode cloudRenderMode;
 
 	@Inject(method = "render", at = @At(value = "HEAD"), cancellable = true)
-	private void buildIrisVertexBuffer(ClientLevel level, LocalPlayer player, PoseStack matrices, Matrix4f projectionMatrix, float ticks, float tickDelta, double cameraX, double cameraY, double cameraZ, CallbackInfo ci) {
+	private void buildIrisVertexBuffer(ClientWorld level, ClientPlayerEntity player, MatrixStack matrices, Matrix4f projectionMatrix, float ticks, float tickDelta, double cameraX, double cameraY, double cameraZ, CallbackInfo ci) {
 		if (IrisApi.getInstance().isShaderPackInUse()) {
 			ci.cancel();
 			renderIris(level, player, matrices, projectionMatrix, ticks, tickDelta, cameraX, cameraY, cameraZ);
 		}
 	}
 
-	public void renderIris(@Nullable ClientLevel level, LocalPlayer player, PoseStack matrices, Matrix4f projectionMatrix, float ticks, float tickDelta, double cameraX, double cameraY, double cameraZ) {
+	public void renderIris(@Nullable ClientWorld level, ClientPlayerEntity player, MatrixStack matrices, Matrix4f projectionMatrix, float ticks, float tickDelta, double cameraX, double cameraY, double cameraZ) {
 		if (level == null) {
 			return;
 		}
 
-		float cloudHeight = level.effects().getCloudHeight();
+		float cloudHeight = level.getDimensionEffects().getCloudsHeight();
 
 		// Vanilla uses NaN height as a way to disable cloud rendering
 		if (Float.isNaN(cloudHeight)) {
 			return;
 		}
 
-		Vec3 color = level.getCloudColor(tickDelta);
+		Vec3d color = level.getCloudsColor(tickDelta);
 
 		double cloudTime = (ticks + tickDelta) * 0.03F;
 		double cloudCenterX = (cameraX + cloudTime);
 		double cloudCenterZ = (cameraZ) + 0.33D;
 
-		int renderDistance = Minecraft.getInstance().options.getEffectiveRenderDistance();
+		int renderDistance = MinecraftClient.getInstance().options.getClampedViewDistance();
 		int cloudDistance = Math.max(32, (renderDistance * 2) + 9);
 
 		int centerCellX = (int) (Math.floor(cloudCenterX / 12));
 		int centerCellZ = (int) (Math.floor(cloudCenterZ / 12));
 
-		if (this.vertexBufferWithNormals == null || this.prevCenterCellXIris != centerCellX || this.prevCenterCellYIris != centerCellZ || this.cachedRenderDistanceIris != renderDistance || cloudRenderMode != Minecraft.getInstance().options.getCloudsType()) {
-			BufferBuilder bufferBuilder = Tesselator.getInstance().getBuilder();
-			bufferBuilder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+		if (this.vertexBufferWithNormals == null || this.prevCenterCellXIris != centerCellX || this.prevCenterCellYIris != centerCellZ || this.cachedRenderDistanceIris != renderDistance || cloudRenderMode != MinecraftClient.getInstance().options.getCloudRenderModeValue()) {
+			BufferBuilder bufferBuilder = Tessellator.getInstance().getBuffer();
+			bufferBuilder.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 
-			this.cloudRenderMode = Minecraft.getInstance().options.getCloudsType();
+			this.cloudRenderMode = MinecraftClient.getInstance().options.getCloudRenderModeValue();
 
 			this.rebuildGeometry(bufferBuilder, cloudDistance, centerCellX, centerCellZ);
 
@@ -124,14 +123,14 @@ public abstract class MixinCloudRenderer {
 
 		float previousEnd = RenderSystem.getShaderFogEnd();
 		float previousStart = RenderSystem.getShaderFogStart();
-		this.fogData.end = cloudDistance * 8;
-		this.fogData.start = (cloudDistance * 8) - 16;
+		this.fogData.fogEnd = cloudDistance * 8;
+		this.fogData.fogStart = (cloudDistance * 8) - 16;
 
 		applyFogModifiers(level, this.fogData, player, cloudDistance * 8, tickDelta);
 
 
-		RenderSystem.setShaderFogEnd(this.fogData.end);
-		RenderSystem.setShaderFogStart(this.fogData.start);
+		RenderSystem.setShaderFogEnd(this.fogData.fogEnd);
+		RenderSystem.setShaderFogStart(this.fogData.fogStart);
 
 		float translateX = (float) (cloudCenterX - (centerCellX * 12));
 		float translateZ = (float) (cloudCenterZ - (centerCellZ * 12));
@@ -141,7 +140,7 @@ public abstract class MixinCloudRenderer {
 		this.vertexBufferWithNormals.bind();
 
 		boolean insideClouds = cameraY < cloudHeight + 4.5f && cameraY > cloudHeight - 0.5f;
-		boolean fastClouds = cloudRenderMode == CloudStatus.FAST;
+		boolean fastClouds = cloudRenderMode == CloudRenderMode.FAST;
 
 		if (insideClouds || fastClouds) {
 			RenderSystem.disableCull();
@@ -149,15 +148,15 @@ public abstract class MixinCloudRenderer {
 			RenderSystem.enableCull();
 		}
 
-		if (Minecraft.useShaderTransparency()) {
-			Minecraft.getInstance().levelRenderer.getCloudsTarget().bindWrite(false);
+		if (MinecraftClient.isFabulousGraphicsOrBetter()) {
+			MinecraftClient.getInstance().worldRenderer.getCloudsFramebuffer().beginWrite(false);
 		}
 
 		RenderSystem.setShaderColor((float) color.x, (float) color.y, (float) color.z, 0.8f);
 
-		matrices.pushPose();
+		matrices.push();
 
-		Matrix4f modelViewMatrix = matrices.last().pose();
+		Matrix4f modelViewMatrix = matrices.peek().getPositionMatrix();
 		modelViewMatrix.translate(-translateX, cloudHeight - (float) cameraY + 0.33F, -translateZ);
 
 		// PASS 1: Set up depth buffer
@@ -165,19 +164,19 @@ public abstract class MixinCloudRenderer {
 		RenderSystem.depthMask(true);
 		RenderSystem.colorMask(false, false, false, false);
 
-		this.vertexBufferWithNormals.drawWithShader(modelViewMatrix, projectionMatrix, this.getClouds());
+		this.vertexBufferWithNormals.draw(modelViewMatrix, projectionMatrix, this.getClouds());
 
 		// PASS 2: Render geometry
 		RenderSystem.enableBlend();
-		RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+		RenderSystem.blendFuncSeparate(GlStateManager.SrcFactor.SRC_ALPHA, GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SrcFactor.ONE, GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA);
 		RenderSystem.depthMask(false);
 		RenderSystem.enableDepthTest();
 		RenderSystem.depthFunc(GL30C.GL_EQUAL);
 		RenderSystem.colorMask(true, true, true, true);
 
-		this.vertexBufferWithNormals.drawWithShader(modelViewMatrix, projectionMatrix, this.getClouds());
+		this.vertexBufferWithNormals.draw(modelViewMatrix, projectionMatrix, this.getClouds());
 
-		matrices.popPose();
+		matrices.pop();
 
 		VertexBuffer.unbind();
 
@@ -187,8 +186,8 @@ public abstract class MixinCloudRenderer {
 		RenderSystem.enableCull();
 		RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
 
-		if (Minecraft.useShaderTransparency()) {
-			Minecraft.getInstance().getMainRenderTarget().bindWrite(false);
+		if (MinecraftClient.isFabulousGraphicsOrBetter()) {
+			MinecraftClient.getInstance().getFramebuffer().beginWrite(false);
 		}
 
 		RenderSystem.setShaderFogEnd(previousEnd);
@@ -209,7 +208,7 @@ public abstract class MixinCloudRenderer {
 		}
 	}
 
-	private ShaderInstance getClouds() {
+	private ShaderProgram getClouds() {
 		WorldRenderingPipeline pipeline = Iris.getPipelineManager().getPipelineNullable();
 
 		if (pipeline instanceof ShaderRenderingPipeline) {

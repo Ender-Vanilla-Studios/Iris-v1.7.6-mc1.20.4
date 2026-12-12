@@ -1,31 +1,31 @@
 package net.irisshaders.batchedentityrendering.mixin;
 
-import com.mojang.blaze3d.vertex.BufferBuilder;
 import net.irisshaders.batchedentityrendering.impl.MemoryTrackingBuffer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.VertexConsumerProvider;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
 import java.util.Map;
 
-@Mixin(MultiBufferSource.BufferSource.class)
+@Mixin(VertexConsumerProvider.Immediate.class)
 public class MixinBufferSource implements MemoryTrackingBuffer {
 	@Shadow
 	@Final
-	protected BufferBuilder builder;
+	protected BufferBuilder fallbackBuffer;
 
 	@Shadow
 	@Final
-	protected Map<RenderType, BufferBuilder> fixedBuffers;
+	protected Map<RenderLayer, BufferBuilder> layerBuffers;
 
 	@Override
 	public int getAllocatedSize() {
-		int allocatedSize = ((MemoryTrackingBuffer) builder).getAllocatedSize();
+		int allocatedSize = ((MemoryTrackingBuffer) fallbackBuffer).getAllocatedSize();
 
-		for (BufferBuilder builder : fixedBuffers.values()) {
-			allocatedSize += ((MemoryTrackingBuffer) builder).getAllocatedSize();
+		for (BufferBuilder builder : layerBuffers.values()) {
+			allocatedSize += ((MemoryTrackingBuffer) fallbackBuffer).getAllocatedSize();
 		}
 
 		return allocatedSize;
@@ -33,10 +33,10 @@ public class MixinBufferSource implements MemoryTrackingBuffer {
 
 	@Override
 	public int getUsedSize() {
-		int allocatedSize = ((MemoryTrackingBuffer) builder).getUsedSize();
+		int allocatedSize = ((MemoryTrackingBuffer) fallbackBuffer).getUsedSize();
 
-		for (BufferBuilder builder : fixedBuffers.values()) {
-			allocatedSize += ((MemoryTrackingBuffer) builder).getUsedSize();
+		for (BufferBuilder builder : layerBuffers.values()) {
+			allocatedSize += ((MemoryTrackingBuffer) fallbackBuffer).getUsedSize();
 		}
 
 		return allocatedSize;
@@ -44,10 +44,10 @@ public class MixinBufferSource implements MemoryTrackingBuffer {
 
 	@Override
 	public void freeAndDeleteBuffer() {
-		((MemoryTrackingBuffer) builder).freeAndDeleteBuffer();
+		((MemoryTrackingBuffer) fallbackBuffer).freeAndDeleteBuffer();
 
-		for (BufferBuilder builder : fixedBuffers.values()) {
-			((MemoryTrackingBuffer) builder).freeAndDeleteBuffer();
+		for (BufferBuilder builder : layerBuffers.values()) {
+			((MemoryTrackingBuffer) fallbackBuffer).freeAndDeleteBuffer();
 		}
 	}
 }

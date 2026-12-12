@@ -20,7 +20,7 @@
     "OutlineBufferSourceAccessor",
     "RenderStateShardAccessor",
     "RenderTypeAccessor",
-    "ChunkBufferBuilderPackAccessor"
+    "BlockBufferBuilderStorageAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

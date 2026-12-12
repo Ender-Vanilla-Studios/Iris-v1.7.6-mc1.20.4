@@ -3,7 +3,7 @@ package net.irisshaders.iris.compat.dh.mixin;
 import com.seibel.distanthorizons.api.interfaces.override.rendering.IDhApiShadowCullingFrustum;
 import com.seibel.distanthorizons.api.objects.math.DhApiMat4f;
 import net.irisshaders.iris.shadows.frustum.advanced.AdvancedShadowCullingFrustum;
-import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.render.Frustum;
 import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;

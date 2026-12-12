@@ -1,23 +1,23 @@
 package net.irisshaders.iris.mixin.texture;
 
-import net.minecraft.client.resources.metadata.animation.AnimationMetadataSection;
+import net.minecraft.client.resource.metadata.AnimationResourceMetadata;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(AnimationMetadataSection.class)
+@Mixin(AnimationResourceMetadata.class)
 public interface AnimationMetadataSectionAccessor {
-	@Accessor("frameWidth")
+	@Accessor("width")
 	int getFrameWidth();
 
 	@Mutable
-	@Accessor("frameWidth")
+	@Accessor("width")
 	void setFrameWidth(int frameWidth);
 
-	@Accessor("frameHeight")
+	@Accessor("height")
 	int getFrameHeight();
 
 	@Mutable
-	@Accessor("frameHeight")
+	@Accessor("height")
 	void setFrameHeight(int frameHeight);
 }

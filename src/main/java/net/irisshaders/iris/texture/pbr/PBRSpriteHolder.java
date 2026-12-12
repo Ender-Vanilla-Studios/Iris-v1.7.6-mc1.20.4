@@ -1,37 +1,37 @@
 package net.irisshaders.iris.texture.pbr;
 
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.texture.Sprite;
 import org.jetbrains.annotations.Nullable;
 
 public class PBRSpriteHolder {
-	protected TextureAtlasSprite normalSprite;
-	protected TextureAtlasSprite specularSprite;
+	protected Sprite normalSprite;
+	protected Sprite specularSprite;
 
 	@Nullable
-	public TextureAtlasSprite getNormalSprite() {
+	public Sprite getNormalSprite() {
 		return normalSprite;
 	}
 
-	public void setNormalSprite(TextureAtlasSprite sprite) {
+	public void setNormalSprite(Sprite sprite) {
 		normalSprite = sprite;
 	}
 
 	@Nullable
-	public TextureAtlasSprite getSpecularSprite() {
+	public Sprite getSpecularSprite() {
 		return specularSprite;
 	}
 
-	public void setSpecularSprite(TextureAtlasSprite sprite) {
+	public void setSpecularSprite(Sprite sprite) {
 		specularSprite = sprite;
 	}
 
 	public void close() {
 		if (normalSprite != null) {
-			normalSprite.contents().close();
+			normalSprite.getContents().close();
 
 		}
 		if (specularSprite != null) {
-			specularSprite.contents().close();
+			specularSprite.getContents().close();
 		}
 	}
 }

@@ -13,7 +13,7 @@ import org.lwjgl.system.MemoryUtil;
 public final class CloudVertex {
 	public static final VertexFormatDescription FORMAT = VertexFormatRegistry.instance().get(IrisVertexFormats.CLOUDS);
 
-	public static final int STRIDE = IrisVertexFormats.CLOUDS.getVertexSize();
+	public static final int STRIDE = IrisVertexFormats.CLOUDS.getVertexSizeByte();
 
 	private static final int OFFSET_POSITION = 0;
 	private static final int OFFSET_COLOR = 12;

@@ -1,10 +1,10 @@
 package net.irisshaders.iris.mixin.vertices.block_rendering;
 
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.DefaultedVertexConsumer;
-import com.mojang.blaze3d.vertex.PoseStack;
 import net.irisshaders.iris.shaderpack.materialmap.WorldRenderingSettings;
-import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.FixedColorVertexConsumer;
+import net.minecraft.client.render.model.BakedQuad;
+import net.minecraft.client.util.math.MatrixStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
@@ -23,13 +23,13 @@ import java.util.Arrays;
  * behavior, though conditionally controlled by the current shader pack of course.
  */
 @Mixin(value = BufferBuilder.class, priority = 999)
-public abstract class MixinBufferBuilder_SeparateAo extends DefaultedVertexConsumer {
+public abstract class MixinBufferBuilder_SeparateAo extends FixedColorVertexConsumer {
 	private float[] brightnesses;
 
 	private int brightnessIndex;
 
 	@Override
-	public void putBulkData(PoseStack.Pose matrixEntry, BakedQuad quad, float[] brightnesses, float red, float green,
+	public void quad(MatrixStack.Entry matrixEntry, BakedQuad quad, float[] brightnesses, float red, float green,
 							float blue, int[] lights, int overlay, boolean useQuadColorData) {
 		if (WorldRenderingSettings.INSTANCE.shouldUseSeparateAo()) {
 			this.brightnesses = brightnesses;
@@ -39,7 +39,7 @@ public abstract class MixinBufferBuilder_SeparateAo extends DefaultedVertexConsu
 			Arrays.fill(brightnesses, 1.0f);
 		}
 
-		super.putBulkData(matrixEntry, quad, brightnesses, red, green, blue, lights, overlay, useQuadColorData);
+		super.quad(matrixEntry, quad, brightnesses, red, green, blue, lights, overlay, useQuadColorData);
 	}
 
 	@ModifyVariable(method = "vertex", at = @At("HEAD"), index = 7, argsOnly = true)

@@ -1,13 +1,8 @@
 package net.irisshaders.batchedentityrendering.impl;
 
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexSorting;
+import com.mojang.blaze3d.systems.VertexSorter;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -16,13 +11,17 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.VertexConsumerProvider;
 
-public class OldFullyBufferedMultiBufferSource extends MultiBufferSource.BufferSource {
-	private final Map<RenderType, BufferBuilder> bufferBuilders;
-	private final Object2IntMap<RenderType> unused;
+public class OldFullyBufferedMultiBufferSource extends VertexConsumerProvider.Immediate {
+	private final Map<RenderLayer, BufferBuilder> bufferBuilders;
+	private final Object2IntMap<RenderLayer> unused;
 	private final Set<BufferBuilder> activeBuffers;
-	private final Set<RenderType> typesThisFrame;
-	private final List<RenderType> typesInOrder;
+	private final Set<RenderLayer> typesThisFrame;
+	private final List<RenderLayer> typesInOrder;
 	private boolean flushed;
 
 	public OldFullyBufferedMultiBufferSource() {
@@ -37,7 +36,7 @@ public class OldFullyBufferedMultiBufferSource extends MultiBufferSource.BufferS
 		this.typesInOrder = new ArrayList<>();
 	}
 
-	private TransparencyType getTransparencyType(RenderType type) {
+	private TransparencyType getTransparencyType(RenderLayer type) {
 		while (type instanceof WrappableRenderType) {
 			type = ((WrappableRenderType) type).unwrap();
 		}
@@ -51,13 +50,13 @@ public class OldFullyBufferedMultiBufferSource extends MultiBufferSource.BufferS
 	}
 
 	@Override
-	public VertexConsumer getBuffer(RenderType renderType) {
+	public VertexConsumer getBuffer(RenderLayer renderType) {
 		flushed = false;
 
-		BufferBuilder buffer = bufferBuilders.computeIfAbsent(renderType, type -> new BufferBuilder(type.bufferSize()));
+		BufferBuilder buffer = bufferBuilders.computeIfAbsent(renderType, type -> new BufferBuilder(type.getExpectedBufferSize()));
 
 		if (activeBuffers.add(buffer)) {
-			buffer.begin(renderType.mode(), renderType.format());
+			buffer.begin(renderType.getDrawMode(), renderType.getVertexFormat());
 		}
 
 		if (this.typesThisFrame.add(renderType)) {
@@ -79,12 +78,12 @@ public class OldFullyBufferedMultiBufferSource extends MultiBufferSource.BufferS
 	}
 
 	@Override
-	public void endBatch() {
+	public void draw() {
 		if (flushed) {
 			return;
 		}
 
-		List<RenderType> removedTypes = new ArrayList<>();
+		List<RenderLayer> removedTypes = new ArrayList<>();
 
 		unused.forEach((unusedType, unusedCount) -> {
 			if (unusedCount < 10) {
@@ -101,14 +100,14 @@ public class OldFullyBufferedMultiBufferSource extends MultiBufferSource.BufferS
 			}
 		});
 
-		for (RenderType removed : removedTypes) {
+		for (RenderLayer removed : removedTypes) {
 			unused.removeInt(removed);
 		}
 
 		// Make sure translucent types are rendered after non-translucent ones.
 		typesInOrder.sort(Comparator.comparing(this::getTransparencyType));
 
-		for (RenderType type : typesInOrder) {
+		for (RenderLayer type : typesInOrder) {
 			drawInternal(type);
 		}
 
@@ -119,11 +118,11 @@ public class OldFullyBufferedMultiBufferSource extends MultiBufferSource.BufferS
 	}
 
 	@Override
-	public void endBatch(RenderType type) {
+	public void draw(RenderLayer type) {
 		// Disable explicit flushing
 	}
 
-	private void drawInternal(RenderType type) {
+	private void drawInternal(RenderLayer type) {
 		BufferBuilder buffer = bufferBuilders.get(type);
 
 		if (buffer == null) {
@@ -131,7 +130,7 @@ public class OldFullyBufferedMultiBufferSource extends MultiBufferSource.BufferS
 		}
 
 		if (activeBuffers.remove(buffer)) {
-			type.end(buffer, VertexSorting.DISTANCE_TO_ORIGIN);
+			type.draw(buffer, VertexSorter.BY_DISTANCE);
 			buffer.clear();
 		} else {
 			// Schedule the buffer for removal next frame if it isn't used this frame.

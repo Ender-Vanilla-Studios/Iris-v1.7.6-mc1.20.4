@@ -3,9 +3,9 @@ package net.irisshaders.iris.layer;
 import net.irisshaders.iris.shaderpack.materialmap.NamespacedId;
 import net.irisshaders.iris.shaderpack.materialmap.WorldRenderingSettings;
 import net.irisshaders.iris.uniforms.CapturedRenderingState;
-import net.minecraft.client.renderer.RenderStateShard;
+import net.minecraft.client.render.RenderPhase;
 
-public class LightningRenderStateShard extends RenderStateShard {
+public class LightningRenderStateShard extends RenderPhase {
 	public static final LightningRenderStateShard INSTANCE = new LightningRenderStateShard();
 	private static final NamespacedId LIGHT = new NamespacedId("minecraft", "lightning_bolt");
 	private static int backupValue = 0;

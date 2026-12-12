@@ -17,7 +17,7 @@ import net.irisshaders.iris.shaderpack.properties.CloudSetting;
 import net.irisshaders.iris.targets.Blaze3dRenderTargetExt;
 import net.irisshaders.iris.targets.DepthTexture;
 import net.irisshaders.iris.uniforms.CapturedRenderingState;
-import net.minecraft.client.Minecraft;
+import net.minecraft.client.MinecraftClient;
 import org.lwjgl.opengl.GL20C;
 
 import java.io.IOException;
@@ -58,9 +58,9 @@ public class DHCompatInternal {
 			return;
 		}
 
-		cachedVersion = ((Blaze3dRenderTargetExt) Minecraft.getInstance().getMainRenderTarget()).iris$getDepthBufferVersion();
+		cachedVersion = ((Blaze3dRenderTargetExt) MinecraftClient.getInstance().getFramebuffer()).iris$getDepthBufferVersion();
 
-		createDepthTex(Minecraft.getInstance().getMainRenderTarget().width, Minecraft.getInstance().getMainRenderTarget().height);
+		createDepthTex(MinecraftClient.getInstance().getFramebuffer().textureWidth, MinecraftClient.getInstance().getFramebuffer().textureHeight);
 		translucentDepthDirty = true;
 
 		ProgramSource terrain = pipeline.getDHTerrainShader().get();
@@ -101,7 +101,7 @@ public class DHCompatInternal {
 	public static int getDhBlockRenderDistance() {
 		if (DhApi.Delayed.configs == null || !dhEnabled) {
 			// Called before DH has finished setup
-			return Minecraft.getInstance().options.getEffectiveRenderDistance();
+			return MinecraftClient.getInstance().options.getClampedViewDistance();
 		}
 
 		return DhApi.Delayed.configs.graphics().chunkRenderDistance().getValue() * 16;
@@ -134,14 +134,14 @@ public class DHCompatInternal {
 
 	public static boolean checkFrame() {
 		if (guiScale == -1) {
-			guiScale = Minecraft.getInstance().options.guiScale().get();
+			guiScale = MinecraftClient.getInstance().options.getGuiScale().getValue();
 		}
 
 		if (DhApi.Delayed.configs == null) return dhEnabled;
 
-		if ((dhEnabled != DhApi.Delayed.configs.graphics().renderingEnabled().getValue() || guiScale != Minecraft.getInstance().options.guiScale().get())
+		if ((dhEnabled != DhApi.Delayed.configs.graphics().renderingEnabled().getValue() || guiScale != MinecraftClient.getInstance().options.getGuiScale().getValue())
 			&& Iris.getPipelineManager().getPipelineNullable() instanceof IrisRenderingPipeline) {
-			guiScale = Minecraft.getInstance().options.guiScale().get();
+			guiScale = MinecraftClient.getInstance().options.getGuiScale().getValue();
 			dhEnabled = DhApi.Delayed.configs.graphics().renderingEnabled().getValue();
 			try {
 				Iris.reload();
@@ -158,9 +158,9 @@ public class DHCompatInternal {
 	}
 
 	public void reconnectDHTextures(int depthTex) {
-		if (((Blaze3dRenderTargetExt) Minecraft.getInstance().getMainRenderTarget()).iris$getDepthBufferVersion() != cachedVersion) {
-			cachedVersion = ((Blaze3dRenderTargetExt) Minecraft.getInstance().getMainRenderTarget()).iris$getDepthBufferVersion();
-			createDepthTex(Minecraft.getInstance().getMainRenderTarget().width, Minecraft.getInstance().getMainRenderTarget().height);
+		if (((Blaze3dRenderTargetExt) MinecraftClient.getInstance().getFramebuffer()).iris$getDepthBufferVersion() != cachedVersion) {
+			cachedVersion = ((Blaze3dRenderTargetExt) MinecraftClient.getInstance().getFramebuffer()).iris$getDepthBufferVersion();
+			createDepthTex(MinecraftClient.getInstance().getFramebuffer().textureWidth, MinecraftClient.getInstance().getFramebuffer().textureHeight);
 		}
 		if (storedDepthTex != depthTex && dhTerrainFramebuffer != null) {
 			storedDepthTex = depthTex;

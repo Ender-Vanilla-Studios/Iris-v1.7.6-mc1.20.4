@@ -2,14 +2,13 @@ package net.irisshaders.iris.gui.element;
 
 import com.google.common.collect.ImmutableList;
 import net.irisshaders.iris.gui.GuiUtil;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.ComponentPath;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.events.GuiEventListener;
-import net.minecraft.client.gui.navigation.FocusNavigationEvent;
-import net.minecraft.client.gui.navigation.ScreenRectangle;
-import net.minecraft.network.chat.Component;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.font.TextRenderer;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.ScreenRect;
+import net.minecraft.client.gui.navigation.GuiNavigation;
+import net.minecraft.client.gui.navigation.GuiNavigationPath;
+import net.minecraft.text.Text;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
@@ -78,7 +77,7 @@ public class IrisElementRow {
 	/**
 	 * Renders the row, with the anchor point being the top left.
 	 */
-	public void render(GuiGraphics guiGraphics, int x, int y, int height, int mouseX, int mouseY, float tickDelta, boolean rowHovered) {
+	public void render(DrawContext guiGraphics, int x, int y, int height, int mouseX, int mouseY, float tickDelta, boolean rowHovered) {
 		this.x = x;
 		this.y = y;
 		this.height = height;
@@ -98,7 +97,7 @@ public class IrisElementRow {
 	/**
 	 * Renders the row, with the anchor point being the top right.
 	 */
-	public void renderRightAligned(GuiGraphics guiGraphics, int x, int y, int height, int mouseX, int mouseY, float tickDelta, boolean hovered) {
+	public void renderRightAligned(DrawContext guiGraphics, int x, int y, int height, int mouseX, int mouseY, float tickDelta, boolean hovered) {
 		render(guiGraphics, x - this.width, y, height, mouseX, mouseY, tickDelta, hovered);
 	}
 
@@ -139,18 +138,18 @@ public class IrisElementRow {
 		return getFocused().map(element -> element.keyPressed(keycode, scancode, modifiers)).orElse(false);
 	}
 
-	public List<? extends GuiEventListener> children() {
+	public List<? extends net.minecraft.client.gui.Element> children() {
 		return ImmutableList.copyOf(this.orderedElements);
 	}
 
-	public static abstract class Element implements GuiEventListener {
+	public static abstract class Element implements net.minecraft.client.gui.Element {
 		public boolean disabled = false;
 		private boolean hovered = false;
 		private boolean focused;
-		private ScreenRectangle bounds = ScreenRectangle.empty();
+		private ScreenRect bounds = ScreenRect.empty();
 
-		public void render(GuiGraphics guiGraphics, int x, int y, int width, int height, int mouseX, int mouseY, float tickDelta, boolean hovered) {
-			this.bounds = new ScreenRectangle(x, y, width, height);
+		public void render(DrawContext guiGraphics, int x, int y, int width, int height, int mouseX, int mouseY, float tickDelta, boolean hovered) {
+			this.bounds = new ScreenRect(x, y, width, height);
 
 			GuiUtil.bindIrisWidgetsTexture();
 			GuiUtil.drawButton(guiGraphics, x, y, width, height, isHovered() || isFocused(), this.disabled);
@@ -159,7 +158,7 @@ public class IrisElementRow {
 			this.renderLabel(guiGraphics, x, y, width, height, mouseX, mouseY, tickDelta, hovered);
 		}
 
-		public abstract void renderLabel(GuiGraphics guiGraphics, int x, int y, int width, int height, int mouseX, int mouseY, float tickDelta, boolean hovered);
+		public abstract void renderLabel(DrawContext guiGraphics, int x, int y, int width, int height, int mouseX, int mouseY, float tickDelta, boolean hovered);
 
 		public boolean isHovered() {
 			return hovered;
@@ -177,12 +176,12 @@ public class IrisElementRow {
 
 		@Nullable
 		@Override
-		public ComponentPath nextFocusPath(FocusNavigationEvent pGuiEventListener0) {
-			return (!isFocused()) ? ComponentPath.leaf(this) : null;
+		public GuiNavigationPath getNavigationPath(GuiNavigation pGuiEventListener0) {
+			return (!isFocused()) ? GuiNavigationPath.of(this) : null;
 		}
 
 		@Override
-		public @NotNull ScreenRectangle getRectangle() {
+		public @NotNull ScreenRect getNavigationFocus() {
 			return bounds;
 		}
 	}
@@ -234,7 +233,7 @@ public class IrisElementRow {
 		}
 
 		@Override
-		public void renderLabel(GuiGraphics guiGraphics, int x, int y, int width, int height, int mouseX, int mouseY, float tickDelta, boolean hovered) {
+		public void renderLabel(DrawContext guiGraphics, int x, int y, int width, int height, int mouseX, int mouseY, float tickDelta, boolean hovered) {
 			int iconX = x + (int) ((width - this.icon.getWidth()) * 0.5);
 			int iconY = y + (int) ((height - this.icon.getHeight()) * 0.5);
 
@@ -251,22 +250,22 @@ public class IrisElementRow {
 	 * A clickable button element that uses a text component as its label.
 	 */
 	public static class TextButtonElement extends ButtonElement<TextButtonElement> {
-		protected final Font font;
-		public Component text;
+		protected final TextRenderer font;
+		public Text text;
 
-		public TextButtonElement(Component text, Function<TextButtonElement, Boolean> onClick) {
+		public TextButtonElement(Text text, Function<TextButtonElement, Boolean> onClick) {
 			super(onClick);
 
-			this.font = Minecraft.getInstance().font;
+			this.font = MinecraftClient.getInstance().textRenderer;
 			this.text = text;
 		}
 
 		@Override
-		public void renderLabel(GuiGraphics guiGraphics, int x, int y, int width, int height, int mouseX, int mouseY, float tickDelta, boolean hovered) {
-			int textX = x + (int) ((width - this.font.width(this.text)) * 0.5);
+		public void renderLabel(DrawContext guiGraphics, int x, int y, int width, int height, int mouseX, int mouseY, float tickDelta, boolean hovered) {
+			int textX = x + (int) ((width - this.font.getWidth(this.text)) * 0.5);
 			int textY = y + (int) ((height - 8) * 0.5);
 
-			guiGraphics.drawString(this.font, this.text, textX, textY, 0xFFFFFF);
+			guiGraphics.drawTextWithShadow(this.font, this.text, textX, textY, 0xFFFFFF);
 		}
 	}
 }

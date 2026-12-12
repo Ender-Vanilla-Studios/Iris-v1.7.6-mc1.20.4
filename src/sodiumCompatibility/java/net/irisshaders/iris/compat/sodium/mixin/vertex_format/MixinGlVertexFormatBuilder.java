@@ -25,7 +25,7 @@ public class MixinGlVertexFormatBuilder<T extends Enum<T>> {
 
 	@Redirect(method = "build",
 		at = @At(value = "INVOKE",
-			target = "java/util/EnumMap.get (Ljava/lang/Object;)Ljava/lang/Object;"),
+			target = "Ljava/util/EnumMap;get(Ljava/lang/Object;)Ljava/lang/Object;"),
 		remap = false)
 	private Object iris$suppressMissingAttributes(EnumMap<?, ?> map, Object key) {
 		Object value = map.get(key);

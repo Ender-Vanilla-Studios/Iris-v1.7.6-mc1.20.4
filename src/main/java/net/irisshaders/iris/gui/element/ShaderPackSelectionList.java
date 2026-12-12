@@ -3,16 +3,16 @@ package net.irisshaders.iris.gui.element;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.gui.GuiUtil;
 import net.irisshaders.iris.gui.screen.ShaderPackScreen;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.ComponentPath;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.AbstractSelectionList;
-import net.minecraft.client.gui.navigation.FocusNavigationEvent;
-import net.minecraft.client.gui.navigation.ScreenRectangle;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.font.TextRenderer;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.ScreenRect;
+import net.minecraft.client.gui.navigation.GuiNavigation;
+import net.minecraft.client.gui.navigation.GuiNavigationPath;
+import net.minecraft.client.gui.widget.EntryListWidget;
+import net.minecraft.text.MutableText;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
@@ -26,7 +26,7 @@ import java.util.List;
 import java.util.function.Function;
 
 public class ShaderPackSelectionList extends IrisObjectSelectionList<ShaderPackSelectionList.BaseEntry> {
-	private static final Component PACK_LIST_LABEL = Component.translatable("pack.iris.list.label").withStyle(ChatFormatting.ITALIC, ChatFormatting.GRAY);
+	private static final Text PACK_LIST_LABEL = Text.translatable("pack.iris.list.label").formatted(Formatting.ITALIC, Formatting.GRAY);
 
 	private final ShaderPackScreen screen;
 	private final TopButtonRowEntry topButtonRow;
@@ -35,7 +35,7 @@ public class ShaderPackSelectionList extends IrisObjectSelectionList<ShaderPackS
 	private boolean keyValid;
 	private ShaderPackEntry applied = null;
 
-	public ShaderPackSelectionList(ShaderPackScreen screen, Minecraft client, int width, int height, int top, int bottom, int left, int right) {
+	public ShaderPackSelectionList(ShaderPackScreen screen, MinecraftClient client, int width, int height, int top, int bottom, int left, int right) {
 		super(client, width, height, top, bottom, left, right, 20);
 		WatchKey key1;
 		WatchService watcher1;
@@ -64,14 +64,14 @@ public class ShaderPackSelectionList extends IrisObjectSelectionList<ShaderPackS
 	@Override
 	public boolean keyPressed(int pContainerEventHandler0, int pInt1, int pInt2) {
 		if (pContainerEventHandler0 == GLFW.GLFW_KEY_UP) {
-			if (getFocused() == getFirstElement()) return true;
+			if (getFocused() == getFirst()) return true;
 		}
 
 		return super.keyPressed(pContainerEventHandler0, pInt1, pInt2);
 	}
 
 	@Override
-	public void render(GuiGraphics pAbstractSelectionList0, int pInt1, int pInt2, float pFloat3) {
+	public void renderWidget(DrawContext pAbstractSelectionList0, int pInt1, int pInt2, float pFloat3) {
 		if (keyValid) {
 			for (WatchEvent<?> event : key.pollEvents()) {
 				if (event.kind() == StandardWatchEventKinds.OVERFLOW) continue;
@@ -83,7 +83,7 @@ public class ShaderPackSelectionList extends IrisObjectSelectionList<ShaderPackS
 			keyValid = key.reset();
 		}
 
-		super.render(pAbstractSelectionList0, pInt1, pInt2, pFloat3);
+		super.renderWidget(pAbstractSelectionList0, pInt1, pInt2, pFloat3);
 	}
 
 	public void close() throws IOException {
@@ -120,15 +120,15 @@ public class ShaderPackSelectionList extends IrisObjectSelectionList<ShaderPackS
 			// We're just trying to get more information on a seemingly untraceable bug:
 			// - https://github.com/IrisShaders/Iris/issues/785
 			this.addLabelEntries(
-				Component.empty(),
-				Component.literal("There was an error reading your shaderpacks directory")
-					.withStyle(ChatFormatting.RED, ChatFormatting.BOLD),
-				Component.empty(),
-				Component.literal("Check your logs for more information."),
-				Component.literal("Please file an issue report including a log file."),
-				Component.literal("If you are able to identify the file causing this, " +
+				Text.empty(),
+				Text.literal("There was an error reading your shaderpacks directory")
+					.formatted(Formatting.RED, Formatting.BOLD),
+				Text.empty(),
+				Text.literal("Check your logs for more information."),
+				Text.literal("Please file an issue report including a log file."),
+				Text.literal("If you are able to identify the file causing this, " +
 					"please include it in your report as well."),
-				Component.literal("Note that this might be an issue with folder " +
+				Text.literal("Note that this might be an issue with folder " +
 					"permissions; ensure those are correct first.")
 			);
 
@@ -166,14 +166,14 @@ public class ShaderPackSelectionList extends IrisObjectSelectionList<ShaderPackS
 		this.addEntry(entry);
 	}
 
-	public void addLabelEntries(Component... lines) {
-		for (Component text : lines) {
+	public void addLabelEntries(Text... lines) {
+		for (Text text : lines) {
 			this.addEntry(new LabelEntry(text));
 		}
 	}
 
 	public void select(String name) {
-		for (int i = 0; i < getItemCount(); i++) {
+		for (int i = 0; i < getEntryCount(); i++) {
 			BaseEntry entry = getEntry(i);
 
 			if (entry instanceof ShaderPackEntry && ((ShaderPackEntry) entry).packName.equals(name)) {
@@ -196,28 +196,28 @@ public class ShaderPackSelectionList extends IrisObjectSelectionList<ShaderPackS
 		return topButtonRow;
 	}
 
-	public static abstract class BaseEntry extends AbstractSelectionList.Entry<BaseEntry> {
+	public static abstract class BaseEntry extends EntryListWidget.Entry<BaseEntry> {
 		protected BaseEntry() {
 		}
 	}
 
 	public static class LabelEntry extends BaseEntry {
-		private final Component label;
+		private final Text label;
 
-		public LabelEntry(Component label) {
+		public LabelEntry(Text label) {
 			this.label = label;
 		}
 
 		@Override
-		public void render(GuiGraphics guiGraphics, int index, int y, int x, int entryWidth, int entryHeight, int mouseX, int mouseY, boolean hovered, float tickDelta) {
-			guiGraphics.drawCenteredString(Minecraft.getInstance().font, label, (x + entryWidth / 2) - 2, y + (entryHeight - 11) / 2, 0xC2C2C2);
+		public void render(DrawContext guiGraphics, int index, int y, int x, int entryWidth, int entryHeight, int mouseX, int mouseY, boolean hovered, float tickDelta) {
+			guiGraphics.drawCenteredTextWithShadow(MinecraftClient.getInstance().textRenderer, label, (x + entryWidth / 2) - 2, y + (entryHeight - 11) / 2, 0xC2C2C2);
 		}
 	}
 
 	public static class TopButtonRowEntry extends BaseEntry {
-		private static final Component NONE_PRESENT_LABEL = Component.translatable("options.iris.shaders.nonePresent").withStyle(ChatFormatting.GRAY);
-		private static final Component SHADERS_DISABLED_LABEL = Component.translatable("options.iris.shaders.disabled");
-		private static final Component SHADERS_ENABLED_LABEL = Component.translatable("options.iris.shaders.enabled");
+		private static final Text NONE_PRESENT_LABEL = Text.translatable("options.iris.shaders.nonePresent").formatted(Formatting.GRAY);
+		private static final Text SHADERS_DISABLED_LABEL = Text.translatable("options.iris.shaders.disabled");
+		private static final Text SHADERS_ENABLED_LABEL = Text.translatable("options.iris.shaders.enabled");
 
 		private final ShaderPackSelectionList list;
 
@@ -235,13 +235,13 @@ public class ShaderPackSelectionList extends IrisObjectSelectionList<ShaderPackS
 		}
 
 		@Override
-		public void render(GuiGraphics guiGraphics, int index, int y, int x, int entryWidth, int entryHeight, int mouseX, int mouseY, boolean hovered, float tickDelta) {
+		public void render(DrawContext guiGraphics, int index, int y, int x, int entryWidth, int entryHeight, int mouseX, int mouseY, boolean hovered, float tickDelta) {
 			GuiUtil.bindIrisWidgetsTexture();
 			GuiUtil.drawButton(guiGraphics, x - 2, y - 2, entryWidth, entryHeight + 2, hovered, !allowEnableShadersButton);
-			guiGraphics.drawCenteredString(Minecraft.getInstance().font, getEnableDisableLabel(), (x + entryWidth / 2) - 2, y + (entryHeight - 11) / 2, 0xFFFFFF);
+			guiGraphics.drawCenteredTextWithShadow(MinecraftClient.getInstance().textRenderer, getEnableDisableLabel(), (x + entryWidth / 2) - 2, y + (entryHeight - 11) / 2, 0xFFFFFF);
 		}
 
-		private Component getEnableDisableLabel() {
+		private Text getEnableDisableLabel() {
 			return this.allowEnableShadersButton ? this.shadersEnabled ? SHADERS_ENABLED_LABEL : SHADERS_DISABLED_LABEL : NONE_PRESENT_LABEL;
 		}
 
@@ -271,8 +271,8 @@ public class ShaderPackSelectionList extends IrisObjectSelectionList<ShaderPackS
 
 		@Nullable
 		@Override
-		public ComponentPath nextFocusPath(FocusNavigationEvent pGuiEventListener0) {
-			return (!isFocused()) ? ComponentPath.leaf(this) : null;
+		public GuiNavigationPath getNavigationPath(GuiNavigation pGuiEventListener0) {
+			return (!isFocused()) ? GuiNavigationPath.of(this) : null;
 		}
 
 
@@ -284,16 +284,16 @@ public class ShaderPackSelectionList extends IrisObjectSelectionList<ShaderPackS
 		public static class EnableShadersButtonElement extends IrisElementRow.TextButtonElement {
 			private int centerX;
 
-			public EnableShadersButtonElement(Component text, Function<IrisElementRow.TextButtonElement, Boolean> onClick) {
+			public EnableShadersButtonElement(Text text, Function<IrisElementRow.TextButtonElement, Boolean> onClick) {
 				super(text, onClick);
 			}
 
 			@Override
-			public void renderLabel(GuiGraphics guiGraphics, int x, int y, int width, int height, int mouseX, int mouseY, float tickDelta, boolean hovered) {
-				int textX = this.centerX - (int) (this.font.width(this.text) * 0.5);
+			public void renderLabel(DrawContext guiGraphics, int x, int y, int width, int height, int mouseX, int mouseY, float tickDelta, boolean hovered) {
+				int textX = this.centerX - (int) (this.font.getWidth(this.text) * 0.5);
 				int textY = y + (int) ((height - 8) * 0.5);
 
-				guiGraphics.drawString(this.font, this.text, textX, textY, 0xFFFFFF);
+				guiGraphics.drawTextWithShadow(this.font, this.text, textX, textY, 0xFFFFFF);
 			}
 		}
 	}
@@ -302,18 +302,18 @@ public class ShaderPackSelectionList extends IrisObjectSelectionList<ShaderPackS
 		private final String packName;
 		private final ShaderPackSelectionList list;
 		private final int index;
-		private ScreenRectangle bounds;
+		private ScreenRect bounds;
 		private boolean focused;
 
 		public ShaderPackEntry(int index, ShaderPackSelectionList list, String packName) {
-			this.bounds = ScreenRectangle.empty();
+			this.bounds = ScreenRect.empty();
 			this.packName = packName;
 			this.list = list;
 			this.index = index;
 		}
 
 		@Override
-		public ScreenRectangle getRectangle() {
+		public ScreenRect getNavigationFocus() {
 			return bounds;
 		}
 
@@ -322,7 +322,7 @@ public class ShaderPackSelectionList extends IrisObjectSelectionList<ShaderPackS
 		}
 
 		public boolean isSelected() {
-			return list.getSelected() == this;
+			return list.getSelectedOrNull() == this;
 		}
 
 		public String getPackName() {
@@ -330,9 +330,9 @@ public class ShaderPackSelectionList extends IrisObjectSelectionList<ShaderPackS
 		}
 
 		@Override
-		public void render(GuiGraphics guiGraphics, int index, int y, int x, int entryWidth, int entryHeight, int mouseX, int mouseY, boolean hovered, float tickDelta) {
-			this.bounds = new ScreenRectangle(x, y, entryWidth, entryHeight);
-			Font font = Minecraft.getInstance().font;
+		public void render(DrawContext guiGraphics, int index, int y, int x, int entryWidth, int entryHeight, int mouseX, int mouseY, boolean hovered, float tickDelta) {
+			this.bounds = new ScreenRect(x, y, entryWidth, entryHeight);
+			TextRenderer font = MinecraftClient.getInstance().textRenderer;
 			int color = 0xFFFFFF;
 			String name = packName;
 
@@ -343,14 +343,14 @@ public class ShaderPackSelectionList extends IrisObjectSelectionList<ShaderPackS
 
 			boolean shadersEnabled = list.getTopButtonRow().shadersEnabled;
 
-			if (font.width(Component.literal(name).withStyle(ChatFormatting.BOLD)) > this.list.getRowWidth() - 3) {
-				name = font.plainSubstrByWidth(name, this.list.getRowWidth() - 8) + "...";
+			if (font.getWidth(Text.literal(name).formatted(Formatting.BOLD)) > this.list.getRowWidth() - 3) {
+				name = font.trimToWidth(name, this.list.getRowWidth() - 8) + "...";
 			}
 
-			MutableComponent text = Component.literal(name);
+			MutableText text = Text.literal(name);
 
 			if (this.isMouseOver(mouseX, mouseY)) {
-				text = text.withStyle(ChatFormatting.BOLD);
+				text = text.formatted(Formatting.BOLD);
 			}
 
 			if (shadersEnabled && this.isApplied()) {
@@ -361,7 +361,7 @@ public class ShaderPackSelectionList extends IrisObjectSelectionList<ShaderPackS
 				color = 0xA2A2A2;
 			}
 
-			guiGraphics.drawCenteredString(font, text, (x + entryWidth / 2) - 2, y + (entryHeight - 11) / 2, color);
+			guiGraphics.drawCenteredTextWithShadow(font, text, (x + entryWidth / 2) - 2, y + (entryHeight - 11) / 2, color);
 		}
 
 		@Override
@@ -409,8 +409,8 @@ public class ShaderPackSelectionList extends IrisObjectSelectionList<ShaderPackS
 
 		@Nullable
 		@Override
-		public ComponentPath nextFocusPath(FocusNavigationEvent pGuiEventListener0) {
-			return (!isFocused()) ? ComponentPath.leaf(this) : null;
+		public GuiNavigationPath getNavigationPath(GuiNavigation pGuiEventListener0) {
+			return (!isFocused()) ? GuiNavigationPath.of(this) : null;
 		}
 
 

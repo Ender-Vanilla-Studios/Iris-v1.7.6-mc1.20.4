@@ -1,6 +1,6 @@
 package net.irisshaders.iris.texture.pbr;
 
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.texture.AbstractTexture;
 import org.jetbrains.annotations.NotNull;
 
 public interface PBRTextureHolder {

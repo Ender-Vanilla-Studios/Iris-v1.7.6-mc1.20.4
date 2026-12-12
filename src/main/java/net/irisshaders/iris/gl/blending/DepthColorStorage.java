@@ -16,7 +16,7 @@ public class DepthColorStorage {
 		if (!depthColorLocked) {
 			// Only save the previous state if the depth and color mask wasn't already locked
 			GlStateManager.ColorMask colorMask = GlStateManagerAccessor.getCOLOR_MASK();
-			GlStateManager.DepthState depthState = GlStateManagerAccessor.getDEPTH();
+			GlStateManager.DepthTestState depthState = GlStateManagerAccessor.getDEPTH();
 
 			originalDepthEnable = depthState.mask;
 			originalColor = new ColorMask(colorMask.red, colorMask.green, colorMask.blue, colorMask.alpha);

@@ -1,6 +1,6 @@
 package net.irisshaders.iris.uniforms;
 
-import net.minecraft.client.Minecraft;
+import net.minecraft.client.MinecraftClient;
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
 
@@ -44,7 +44,7 @@ public class CapturedRenderingState {
 	}
 
 	public Vector3d getFogColor() {
-		if (Minecraft.getInstance().level == null || fogColor == null) {
+		if (MinecraftClient.getInstance().world == null || fogColor == null) {
 			return ZERO_VECTOR_3d;
 		}
 

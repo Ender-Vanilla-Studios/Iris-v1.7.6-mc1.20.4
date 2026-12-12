@@ -1,6 +1,6 @@
 package net.irisshaders.batchedentityrendering.impl;
 
-import com.mojang.blaze3d.vertex.BufferUploader;
+import net.minecraft.client.render.BufferRenderer;
 
 public class BufferSegmentRenderer {
 	public BufferSegmentRenderer() {
@@ -11,9 +11,9 @@ public class BufferSegmentRenderer {
 	 */
 	public void draw(BufferSegment segment) {
 		if (segment.renderedBuffer() != null) {
-			segment.type().setupRenderState();
+			segment.type().startDrawing();
 			drawInner(segment);
-			segment.type().clearRenderState();
+			segment.type().endDrawing();
 		}
 	}
 
@@ -21,6 +21,6 @@ public class BufferSegmentRenderer {
 	 * Like draw(), but it doesn't setup / tear down the render type.
 	 */
 	public void drawInner(BufferSegment segment) {
-		BufferUploader.drawWithShader(segment.renderedBuffer());
+		BufferRenderer.drawWithGlobalProgram(segment.renderedBuffer());
 	}
 }

@@ -1,7 +1,7 @@
 package net.irisshaders.iris.gl.state;
 
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import net.minecraft.client.render.VertexFormat;
+import net.minecraft.client.render.VertexFormats;
 
 public class ShaderAttributeInputs {
 	private boolean color;
@@ -15,14 +15,14 @@ public class ShaderAttributeInputs {
 	// WARNING: adding new fields requires updating hashCode and equals methods!
 
 	public ShaderAttributeInputs(VertexFormat format, boolean isFullbright, boolean isLines, boolean glint, boolean text) {
-		if (format == DefaultVertexFormat.POSITION_COLOR_NORMAL && !isLines) {
+		if (format == VertexFormats.LINES && !isLines) {
 			newLines = true;
 		}
 
 		this.text = text;
 		this.glint = glint;
 
-		format.getElementAttributeNames().forEach(name -> {
+		format.getAttributeNames().forEach(name -> {
 			if ("Color".equals(name)) {
 				color = true;
 			}

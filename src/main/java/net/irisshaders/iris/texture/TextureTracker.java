@@ -7,7 +7,7 @@ import net.irisshaders.iris.gl.IrisRenderSystem;
 import net.irisshaders.iris.gl.state.StateUpdateNotifiers;
 import net.irisshaders.iris.gl.texture.TextureType;
 import net.irisshaders.iris.pipeline.WorldRenderingPipeline;
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.texture.AbstractTexture;
 import org.jetbrains.annotations.Nullable;
 
 public class TextureTracker {

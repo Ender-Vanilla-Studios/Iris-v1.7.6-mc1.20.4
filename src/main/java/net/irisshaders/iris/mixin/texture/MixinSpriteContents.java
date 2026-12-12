@@ -1,12 +1,12 @@
 package net.irisshaders.iris.mixin.texture;
 
-import com.mojang.blaze3d.platform.NativeImage;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.texture.SpriteContentsExtension;
 import net.irisshaders.iris.texture.mipmap.CustomMipmapGenerator;
-import net.minecraft.client.renderer.texture.MipmapGenerator;
-import net.minecraft.client.renderer.texture.SpriteContents;
-import net.minecraft.client.renderer.texture.SpriteTicker;
+import net.minecraft.client.texture.Animator;
+import net.minecraft.client.texture.MipmapHelper;
+import net.minecraft.client.texture.NativeImage;
+import net.minecraft.client.texture.SpriteContents;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -19,9 +19,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class MixinSpriteContents implements SpriteContentsExtension {
 	@Unique
 	@Nullable
-	private SpriteContents.Ticker createdTicker;
+	private SpriteContents.AnimatorImpl createdTicker;
 
-	@Redirect(method = "increaseMipLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/texture/MipmapGenerator;generateMipLevels([Lcom/mojang/blaze3d/platform/NativeImage;I)[Lcom/mojang/blaze3d/platform/NativeImage;"))
+	@Redirect(method = "generateMipmaps", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/texture/MipmapHelper;getMipmapLevelsImages([Lnet/minecraft/client/texture/NativeImage;I)[Lnet/minecraft/client/texture/NativeImage;"))
 	private NativeImage[] iris$redirectMipmapGeneration(NativeImage[] nativeImages, int mipLevel) {
 		if (this instanceof CustomMipmapGenerator.Provider provider) {
 			CustomMipmapGenerator generator = provider.getMipmapGenerator();
@@ -33,20 +33,20 @@ public class MixinSpriteContents implements SpriteContentsExtension {
 				}
 			}
 		}
-		return MipmapGenerator.generateMipLevels(nativeImages, mipLevel);
+		return MipmapHelper.getMipmapLevelsImages(nativeImages, mipLevel);
 	}
 
-	@Inject(method = "createTicker()Lnet/minecraft/client/renderer/texture/SpriteTicker;", at = @At("RETURN"))
-	private void onReturnCreateTicker(CallbackInfoReturnable<SpriteTicker> cir) {
-		SpriteTicker ticker = cir.getReturnValue();
-		if (ticker instanceof SpriteContents.Ticker innerTicker) {
+	@Inject(method = "createAnimator()Lnet/minecraft/client/texture/Animator;", at = @At("RETURN"))
+	private void onReturnCreateTicker(CallbackInfoReturnable<Animator> cir) {
+		Animator ticker = cir.getReturnValue();
+		if (ticker instanceof SpriteContents.AnimatorImpl innerTicker) {
 			createdTicker = innerTicker;
 		}
 	}
 
 	@Override
 	@Nullable
-	public SpriteContents.Ticker getCreatedTicker() {
+	public SpriteContents.AnimatorImpl getCreatedTicker() {
 		return createdTicker;
 	}
 }

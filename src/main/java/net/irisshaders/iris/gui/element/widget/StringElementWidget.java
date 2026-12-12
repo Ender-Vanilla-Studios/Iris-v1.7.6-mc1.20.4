@@ -6,13 +6,12 @@ import net.irisshaders.iris.gui.NavigationController;
 import net.irisshaders.iris.gui.screen.ShaderPackScreen;
 import net.irisshaders.iris.shaderpack.option.StringOption;
 import net.irisshaders.iris.shaderpack.option.menu.OptionMenuStringOptionElement;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.navigation.ScreenDirection;
-import net.minecraft.locale.Language;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.TextColor;
-
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.navigation.NavigationDirection;
+import net.minecraft.text.MutableText;
+import net.minecraft.text.Text;
+import net.minecraft.text.TextColor;
+import net.minecraft.util.Language;
 import java.util.List;
 
 public class StringElementWidget extends BaseOptionElementWidget<OptionMenuStringOptionElement> {
@@ -21,7 +20,7 @@ public class StringElementWidget extends BaseOptionElementWidget<OptionMenuStrin
 	protected String appliedValue;
 	protected int valueCount;
 	protected int valueIndex;
-	protected MutableComponent prefix, suffix;
+	protected MutableText prefix, suffix;
 
 	public StringElementWidget(OptionMenuStringOptionElement element) {
 		super(element);
@@ -41,9 +40,9 @@ public class StringElementWidget extends BaseOptionElementWidget<OptionMenuStrin
 		this.appliedValue = this.element.getAppliedOptionValues().getStringValueOrDefault(this.option.getName());
 
 		// Do not use I18n, it'll cause issues with packs trying to use % as prefixes/suffixes.
-		this.prefix = Component.literal(Language.getInstance().has("prefix." + this.option.getName()) ? Language.getInstance().getOrDefault("prefix." + this.option.getName()) : "");
-		this.suffix = Component.literal(Language.getInstance().has("suffix." + this.option.getName()) ? Language.getInstance().getOrDefault("suffix." + this.option.getName()) : "");
-		this.setLabel(GuiUtil.translateOrDefault(Component.literal(this.option.getName()), "option." + this.option.getName()));
+		this.prefix = Text.literal(Language.getInstance().hasTranslation("prefix." + this.option.getName()) ? Language.getInstance().get("prefix." + this.option.getName()) : "");
+		this.suffix = Text.literal(Language.getInstance().hasTranslation("suffix." + this.option.getName()) ? Language.getInstance().get("suffix." + this.option.getName()) : "");
+		this.setLabel(GuiUtil.translateOrDefault(Text.literal(this.option.getName()), "option." + this.option.getName()));
 
 		List<String> values = this.option.getAllowedValues();
 
@@ -52,12 +51,12 @@ public class StringElementWidget extends BaseOptionElementWidget<OptionMenuStrin
 	}
 
 	@Override
-	public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float tickDelta, boolean hovered) {
+	public void render(DrawContext guiGraphics, int mouseX, int mouseY, float tickDelta, boolean hovered) {
 		this.updateRenderParams(0);
 
 		this.renderOptionWithValue(guiGraphics, hovered || isFocused());
 		if (usedKeyboard) {
-			tryRenderTooltip(guiGraphics, bounds.getBoundInDirection(ScreenDirection.RIGHT), bounds.position().y(), hovered);
+			tryRenderTooltip(guiGraphics, bounds.getBoundingCoordinate(NavigationDirection.RIGHT), bounds.position().y(), hovered);
 		} else {
 			tryRenderTooltip(guiGraphics, mouseX, mouseY, hovered);
 		}
@@ -70,10 +69,10 @@ public class StringElementWidget extends BaseOptionElementWidget<OptionMenuStrin
 	}
 
 	@Override
-	protected Component createValueLabel() {
+	protected Text createValueLabel() {
 		return prefix.copy().append(GuiUtil.translateOrDefault(
-			Component.literal(getValue()).append(suffix),
-			"value." + this.option.getName() + "." + getValue())).withStyle(style -> style.withColor(TextColor.fromRgb(0x6688ff)));
+			Text.literal(getValue()).append(suffix),
+			"value." + this.option.getName() + "." + getValue())).styled(style -> style.withColor(TextColor.fromRgb(0x6688ff)));
 	}
 
 	@Override

@@ -1,8 +1,7 @@
 package net.irisshaders.iris.api.v0;
 
-import com.mojang.blaze3d.vertex.VertexFormat;
-
 import java.nio.ByteBuffer;
+import net.minecraft.client.render.VertexFormat;
 
 public interface IrisTextVertexSink {
 	/**

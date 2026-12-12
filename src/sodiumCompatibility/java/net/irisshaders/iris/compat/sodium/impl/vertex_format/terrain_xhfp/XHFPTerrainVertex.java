@@ -123,4 +123,31 @@ public class XHFPTerrainVertex implements ChunkVertexEncoder, ContextAwareVertex
 
 		return ptr;
 	}
+
+	@Override
+	public long write(long ptr, Material material, Vertex vertex, int section) {
+		int x = quantizePosition(vertex.x);
+		int y = quantizePosition(vertex.y);
+		int z = quantizePosition(vertex.z);
+
+		int u = XHFPModelVertexType.encodeTextureOld(vertex.u, vertex.v);
+		int v = 0;
+
+		int light = encodeLight(vertex.light);
+
+		MemoryUtil.memPutInt(ptr +  0L, packPositionHi(x, y, z));
+		MemoryUtil.memPutInt(ptr +  4L, packPositionLo(x, y, z));
+		MemoryUtil.memPutInt(ptr +  8L, vertex.color);
+		MemoryUtil.memPutInt(ptr + 12L, packTexture(u, v));
+		MemoryUtil.memPutInt(ptr + 16L, packLightAndData(light, material.bits(), section));
+		MemoryUtil.memPutInt(ptr + 20L, u);
+		MemoryUtil.memPutInt(ptr + 24L, 0);
+		MemoryUtil.memPutInt(ptr + 28L, 0);
+		MemoryUtil.memPutShort(ptr + 32L, contextHolder.blockId);
+		MemoryUtil.memPutShort(ptr + 34, contextHolder.renderType);
+		MemoryUtil.memPutInt(ptr + 36, ExtendedDataHelper.computeMidBlock(vertex.x, vertex.y, vertex.z, contextHolder.localPosX, contextHolder.localPosY, contextHolder.localPosZ));
+		MemoryUtil.memPutByte(ptr + 39, contextHolder.lightValue);
+
+		return ptr + STRIDE;
+	}
 }

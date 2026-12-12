@@ -1,20 +1,20 @@
 package net.irisshaders.iris.mixin;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import it.unimi.dsi.fastutil.objects.Object2IntFunction;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.pipeline.WorldRenderingPipeline;
 import net.irisshaders.iris.shaderpack.materialmap.NamespacedId;
 import net.irisshaders.iris.shaderpack.materialmap.WorldRenderingSettings;
 import net.irisshaders.iris.uniforms.CapturedRenderingState;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.chunk.ChunkAccess;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.entity.EntityRenderDispatcher;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.Entity;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.WorldView;
+import net.minecraft.world.chunk.Chunk;
 import org.joml.Quaternionf;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -25,9 +25,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(EntityRenderDispatcher.class)
 public class MixinEntityRenderDispatcher {
 	private static final String RENDER_SHADOW =
-		"renderShadow(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/world/entity/Entity;FFLnet/minecraft/world/level/LevelReader;F)V";
+		"renderShadow(Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;Lnet/minecraft/entity/Entity;FFLnet/minecraft/world/WorldView;F)V";
 	private static final String RENDER_BLOCK_SHADOW =
-		"Lnet/minecraft/client/renderer/entity/EntityRenderDispatcher;renderBlockShadow(Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lcom/mojang/blaze3d/vertex/VertexConsumer;Lnet/minecraft/world/level/chunk/ChunkAccess;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;DDDFF)V";
+		"Lnet/minecraft/client/render/entity/EntityRenderDispatcher;renderShadowPart(Lnet/minecraft/client/util/math/MatrixStack$Entry;Lnet/minecraft/client/render/VertexConsumer;Lnet/minecraft/world/chunk/Chunk;Lnet/minecraft/world/WorldView;Lnet/minecraft/util/math/BlockPos;DDDFF)V";
 
 	@Unique
 	private static final NamespacedId shadowId = new NamespacedId("minecraft", "entity_shadow");
@@ -39,8 +39,8 @@ public class MixinEntityRenderDispatcher {
 	private static int cachedId;
 
 	@Inject(method = RENDER_SHADOW, at = @At("HEAD"), cancellable = true)
-	private static void iris$maybeSuppressEntityShadow(PoseStack poseStack, MultiBufferSource bufferSource,
-													   Entity entity, float opacity, float tickDelta, LevelReader level,
+	private static void iris$maybeSuppressEntityShadow(MatrixStack poseStack, VertexConsumerProvider bufferSource,
+													   Entity entity, float opacity, float tickDelta, WorldView level,
 													   float radius, CallbackInfo ci) {
 		if (!iris$maybeSuppressShadow(ci)) {
 			Object2IntFunction<NamespacedId> entityIds = WorldRenderingSettings.INSTANCE.getEntityIds();
@@ -55,14 +55,14 @@ public class MixinEntityRenderDispatcher {
 	}
 
 	@Inject(method = "renderShadow", at = @At("RETURN"))
-	private static void restoreShadow(PoseStack pPoseStack0, MultiBufferSource pMultiBufferSource1, Entity pEntity2, float pFloat3, float pFloat4, LevelReader pLevelReader5, float pFloat6, CallbackInfo ci) {
+	private static void restoreShadow(MatrixStack pPoseStack0, VertexConsumerProvider pMultiBufferSource1, Entity pEntity2, float pFloat3, float pFloat4, WorldView pLevelReader5, float pFloat6, CallbackInfo ci) {
 		CapturedRenderingState.INSTANCE.setCurrentEntity(cachedId);
 		cachedId = 0;
 	}
 
 	// The underlying method called by renderShadow.
-	@Inject(method = "renderBlockShadow", at = @At("HEAD"), cancellable = true)
-	private static void renderBlockShadow(PoseStack.Pose pPoseStack$Pose0, VertexConsumer pVertexConsumer1, ChunkAccess pChunkAccess2, LevelReader pLevelReader3, BlockPos pBlockPos4, double pDouble5, double pDouble6, double pDouble7, float pFloat8, float pFloat9, CallbackInfo ci) {
+	@Inject(method = "renderShadowPart", at = @At("HEAD"), cancellable = true)
+	private static void renderBlockShadow(MatrixStack.Entry pPoseStack$Pose0, VertexConsumer pVertexConsumer1, Chunk pChunkAccess2, WorldView pLevelReader3, BlockPos pBlockPos4, double pDouble5, double pDouble6, double pDouble7, float pFloat8, float pFloat9, CallbackInfo ci) {
 		iris$maybeSuppressShadow(ci);
 	}
 
@@ -71,9 +71,9 @@ public class MixinEntityRenderDispatcher {
 	// The renderBlockShadow injection will handle this, but it's easier to suppress it before all of the other calculations.
 	@SuppressWarnings("all")
 	@Inject(method = "renderOffsetShadow", at = @At("HEAD"), cancellable = true, require = 0, remap = false, expect = 0)
-	private static void iris$maybeSuppressEntityShadow(PoseStack poseStack, MultiBufferSource bufferSource,
-													   Entity entity, float opacity, float tickDelta, LevelReader level,
-													   float radius, Vec3 offset, CallbackInfo ci) {
+	private static void iris$maybeSuppressEntityShadow(MatrixStack poseStack, VertexConsumerProvider bufferSource,
+													   Entity entity, float opacity, float tickDelta, WorldView level,
+													   float radius, Vec3d offset, CallbackInfo ci) {
 		iris$maybeSuppressShadow(ci);
 	}
 
@@ -89,8 +89,8 @@ public class MixinEntityRenderDispatcher {
 		return false;
 	}
 
-	@Inject(method = "renderFlame", at = @At("HEAD"))
-	private void iris$setFlameId(PoseStack poseStack, MultiBufferSource multiBufferSource, Entity entity, CallbackInfo ci) {
+	@Inject(method = "renderFire", at = @At("HEAD"))
+	private void iris$setFlameId(MatrixStack poseStack, VertexConsumerProvider multiBufferSource, Entity entity, Quaternionf quaternionf, CallbackInfo ci) {
 		Object2IntFunction<NamespacedId> entityIds = WorldRenderingSettings.INSTANCE.getEntityIds();
 
 		if (entityIds == null) {
@@ -101,8 +101,8 @@ public class MixinEntityRenderDispatcher {
 		CapturedRenderingState.INSTANCE.setCurrentEntity(entityIds.getInt(flameId));
 	}
 
-	@Inject(method = "renderFlame", at = @At("RETURN"))
-	private void restoreFlameId(PoseStack poseStack, MultiBufferSource multiBufferSource, Entity entity, CallbackInfo ci) {
+	@Inject(method = "renderFire", at = @At("RETURN"))
+	private void restoreFlameId(MatrixStack poseStack, VertexConsumerProvider multiBufferSource, Entity entity, Quaternionf quaternionf, CallbackInfo ci) {
 		CapturedRenderingState.INSTANCE.setCurrentEntity(cachedId);
 		cachedId = 0;
 	}

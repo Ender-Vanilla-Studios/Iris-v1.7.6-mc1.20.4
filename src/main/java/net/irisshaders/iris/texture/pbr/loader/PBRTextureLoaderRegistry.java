@@ -1,19 +1,19 @@
 package net.irisshaders.iris.texture.pbr.loader;
 
-import net.minecraft.client.renderer.texture.AbstractTexture;
-import net.minecraft.client.renderer.texture.SimpleTexture;
-import net.minecraft.client.renderer.texture.TextureAtlas;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Map;
+import net.minecraft.client.texture.AbstractTexture;
+import net.minecraft.client.texture.ResourceTexture;
+import net.minecraft.client.texture.SpriteAtlasTexture;
 
 public class PBRTextureLoaderRegistry {
 	public static final PBRTextureLoaderRegistry INSTANCE = new PBRTextureLoaderRegistry();
 
 	static {
-		INSTANCE.register(SimpleTexture.class, new SimplePBRLoader());
-		INSTANCE.register(TextureAtlas.class, new AtlasPBRLoader());
+		INSTANCE.register(ResourceTexture.class, new SimplePBRLoader());
+		INSTANCE.register(SpriteAtlasTexture.class, new AtlasPBRLoader());
 	}
 
 	private final Map<Class<?>, PBRTextureLoader<?>> loaderMap = new HashMap<>();

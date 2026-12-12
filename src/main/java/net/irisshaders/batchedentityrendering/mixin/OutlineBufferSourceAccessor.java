@@ -1,12 +1,12 @@
 package net.irisshaders.batchedentityrendering.mixin;
 
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.OutlineBufferSource;
+import net.minecraft.client.render.OutlineVertexConsumerProvider;
+import net.minecraft.client.render.VertexConsumerProvider;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(OutlineBufferSource.class)
+@Mixin(OutlineVertexConsumerProvider.class)
 public interface OutlineBufferSourceAccessor {
-	@Accessor
-	MultiBufferSource.BufferSource getOutlineBufferSource();
+	@Accessor("parent")
+	VertexConsumerProvider.Immediate getOutlineBufferSource();
 }

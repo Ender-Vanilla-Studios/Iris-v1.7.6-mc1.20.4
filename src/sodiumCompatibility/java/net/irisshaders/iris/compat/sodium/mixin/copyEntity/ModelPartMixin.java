@@ -1,7 +1,5 @@
 package net.irisshaders.iris.compat.sodium.mixin.copyEntity;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import me.jellysquid.mods.sodium.client.model.ModelCuboidAccessor;
 import me.jellysquid.mods.sodium.client.render.immediate.model.EntityRenderer;
 import me.jellysquid.mods.sodium.client.render.immediate.model.ModelCuboid;
@@ -10,7 +8,9 @@ import me.jellysquid.mods.sodium.client.render.vertex.VertexConsumerUtils;
 import net.caffeinemc.mods.sodium.api.math.MatrixHelper;
 import net.caffeinemc.mods.sodium.api.util.ColorABGR;
 import net.caffeinemc.mods.sodium.api.vertex.buffer.VertexBufferWriter;
-import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.ModelPart;
+import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.util.math.MatrixStack;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
@@ -28,11 +28,11 @@ import java.util.Map;
 @Mixin(ModelPart.class)
 public class ModelPartMixin implements ModelPartData {
 	@Shadow
-	public float x;
+	public float pivotX;
 	@Shadow
-	public float y;
+	public float pivotY;
 	@Shadow
-	public float z;
+	public float pivotZ;
 
 	@Shadow
 	public float xScale;
@@ -42,21 +42,21 @@ public class ModelPartMixin implements ModelPartData {
 	public float zScale;
 
 	@Shadow
-	public float yRot;
+	public float yaw;
 	@Shadow
-	public float xRot;
+	public float pitch;
 	@Shadow
-	public float zRot;
+	public float roll;
 
 	@Shadow
 	public boolean visible;
 	@Shadow
-	public boolean skipDraw;
+	public boolean hidden;
 
 	@Mutable
 	@Shadow
 	@Final
-	private List<ModelPart.Cube> cubes;
+	private List<ModelPart.Cuboid> cuboids;
 
 	@Mutable
 	@Shadow
@@ -70,7 +70,7 @@ public class ModelPartMixin implements ModelPartData {
 	private ModelCuboid[] sodium$cuboids;
 
 	@Inject(method = "<init>", at = @At("RETURN"))
-	private void onInit(List<ModelPart.Cube> cuboids, Map<String, ModelPart> children, CallbackInfo ci) {
+	private void onInit(List<ModelPart.Cuboid> cuboids, Map<String, ModelPart> children, CallbackInfo ci) {
 		var copies = new ModelCuboid[cuboids.size()];
 
 		for (int i = 0; i < cuboids.size(); i++) {
@@ -83,12 +83,12 @@ public class ModelPartMixin implements ModelPartData {
 			.toArray(ModelPart[]::new);
 
 		// Try to catch errors caused by mods touching the collections after we've copied everything.
-		this.cubes = Collections.unmodifiableList(this.cubes);
+		this.cuboids = Collections.unmodifiableList(this.cuboids);
 		this.children = Collections.unmodifiableMap(this.children);
 	}
 
-	@Inject(method = "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V", at = @At("HEAD"), cancellable = true)
-	private void onRender(PoseStack matrices, VertexConsumer vertices, int light, int overlay, float red, float green, float blue, float alpha, CallbackInfo ci) {
+	@Inject(method = "render(Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumer;IIFFFF)V", at = @At("HEAD"), cancellable = true)
+	private void onRender(MatrixStack matrices, VertexConsumer vertices, int light, int overlay, float red, float green, float blue, float alpha, CallbackInfo ci) {
 		VertexBufferWriter writer = VertexConsumerUtils.convertOrLog(vertices);
 
 		if (writer == null) {
@@ -105,13 +105,13 @@ public class ModelPartMixin implements ModelPartData {
 	 * @reason Apply transform more quickly
 	 */
 	@Overwrite
-	public void translateAndRotate(PoseStack matrixStack) {
-		if (this.x != 0.0F || this.y != 0.0F || this.z != 0.0F) {
-			matrixStack.translate(this.x * (1.0f / 16.0f), this.y * (1.0f / 16.0f), this.z * (1.0f / 16.0f));
+	public void translateAndRotate(MatrixStack matrixStack) {
+		if (this.pivotX != 0.0F || this.pivotY != 0.0F || this.pivotZ != 0.0F) {
+			matrixStack.translate(this.pivotX * (1.0f / 16.0f), this.pivotY * (1.0f / 16.0f), this.pivotZ * (1.0f / 16.0f));
 		}
 
-		if (this.xRot != 0.0F || this.yRot != 0.0F || this.zRot != 0.0F) {
-			MatrixHelper.rotateZYX(matrixStack.last(), this.zRot, this.yRot, this.xRot);
+		if (this.pitch != 0.0F || this.yaw != 0.0F || this.roll != 0.0F) {
+			MatrixHelper.rotateZYX(matrixStack.peek(), this.roll, this.yaw, this.pitch);
 		}
 
 		if (this.xScale != 1.0F || this.yScale != 1.0F || this.zScale != 1.0F) {
@@ -131,7 +131,7 @@ public class ModelPartMixin implements ModelPartData {
 
 	@Override
 	public boolean isHidden() {
-		return this.skipDraw;
+		return this.hidden;
 	}
 
 	@Override

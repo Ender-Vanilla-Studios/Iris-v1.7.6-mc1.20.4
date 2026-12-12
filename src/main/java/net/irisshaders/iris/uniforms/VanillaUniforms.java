@@ -11,7 +11,7 @@ public class VanillaUniforms {
 		// listener -> {} dictates we want this to run on every shader update, not just on a new frame. These are dynamic.
 		uniforms.uniform1f("iris_LineWidth", RenderSystem::getShaderLineWidth, listener -> {
 		});
-		uniforms.uniform2f("iris_ScreenSize", () -> cachedScreenSize.set(GlStateManager.Viewport.width(), GlStateManager.Viewport.height()), listener -> {
+		uniforms.uniform2f("iris_ScreenSize", () -> cachedScreenSize.set(GlStateManager.Viewport.getWidth(), GlStateManager.Viewport.getHeight()), listener -> {
 		});
 	}
 }

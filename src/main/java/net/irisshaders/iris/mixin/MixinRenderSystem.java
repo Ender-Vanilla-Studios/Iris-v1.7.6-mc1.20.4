@@ -6,9 +6,9 @@ import net.irisshaders.iris.gl.GLDebug;
 import net.irisshaders.iris.gl.IrisRenderSystem;
 import net.irisshaders.iris.samplers.IrisSamplers;
 import net.irisshaders.iris.texture.TextureTracker;
-import net.minecraft.client.renderer.texture.AbstractTexture;
-import net.minecraft.client.renderer.texture.TextureManager;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.texture.AbstractTexture;
+import net.minecraft.client.texture.TextureManager;
+import net.minecraft.util.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -26,9 +26,9 @@ public class MixinRenderSystem {
 		Iris.onRenderSystemInit();
 	}
 
-	@Inject(method = "_setShaderTexture(ILnet/minecraft/resources/ResourceLocation;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/texture/AbstractTexture;getId()I", shift = At.Shift.AFTER), locals = LocalCapture.CAPTURE_FAILHARD)
-	private static void _setShaderTexture(int unit, ResourceLocation resourceLocation, CallbackInfo ci, TextureManager lv, AbstractTexture tex) {
-		TextureTracker.INSTANCE.onSetShaderTexture(unit, tex.getId());
+	@Inject(method = "_setShaderTexture(ILnet/minecraft/util/Identifier;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/texture/AbstractTexture;getGlId()I", shift = At.Shift.AFTER), locals = LocalCapture.CAPTURE_FAILHARD)
+	private static void _setShaderTexture(int unit, Identifier resourceLocation, CallbackInfo ci, TextureManager lv, AbstractTexture tex) {
+		TextureTracker.INSTANCE.onSetShaderTexture(unit, tex.getGlId());
 	}
 
 	@Inject(method = "_setShaderTexture(II)V", at = @At("RETURN"), remap = false)

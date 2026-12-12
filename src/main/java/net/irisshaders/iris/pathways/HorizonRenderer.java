@@ -1,13 +1,13 @@
 package net.irisshaders.iris.pathways;
 
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexBuffer;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.gl.VertexBuffer;
+import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.Tessellator;
+import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.VertexFormat;
+import net.minecraft.client.render.VertexFormats;
 import org.joml.Matrix4f;
 
 /**
@@ -45,7 +45,7 @@ public class HorizonRenderer {
 	private int currentRenderDistance;
 
 	public HorizonRenderer() {
-		currentRenderDistance = Minecraft.getInstance().options.getEffectiveRenderDistance();
+		currentRenderDistance = MinecraftClient.getInstance().options.getClampedViewDistance();
 
 		rebuildBuffer();
 	}
@@ -55,12 +55,12 @@ public class HorizonRenderer {
 			this.buffer.close();
 		}
 
-		BufferBuilder buffer = Tesselator.getInstance().getBuilder();
+		BufferBuilder buffer = Tessellator.getInstance().getBuffer();
 
 		// Build the horizon quads into a buffer
-		buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+		buffer.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION);
 		buildHorizon(currentRenderDistance * 16, buffer);
-		BufferBuilder.RenderedBuffer renderedBuffer = buffer.end();
+		BufferBuilder.BuiltBuffer renderedBuffer = buffer.end();
 
 		this.buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
 		this.buffer.bind();
@@ -70,13 +70,13 @@ public class HorizonRenderer {
 
 	private void buildQuad(VertexConsumer consumer, double x1, double z1, double x2, double z2) {
 		consumer.vertex(x1, BOTTOM, z1);
-		consumer.endVertex();
+		consumer.next();
 		consumer.vertex(x1, TOP, z1);
-		consumer.endVertex();
+		consumer.next();
 		consumer.vertex(x2, TOP, z2);
-		consumer.endVertex();
+		consumer.next();
 		consumer.vertex(x2, BOTTOM, z2);
-		consumer.endVertex();
+		consumer.next();
 	}
 
 	private void buildHalf(VertexConsumer consumer, double adjacent, double opposite, boolean invert) {
@@ -118,13 +118,13 @@ public class HorizonRenderer {
 		for (int x = -radius; x <= radius; x += 64) {
 			for (int z = -radius; z <= radius; z += 64) {
 				consumer.vertex(x + 64, BOTTOM, z);
-				consumer.endVertex();
+				consumer.next();
 				consumer.vertex(x, BOTTOM, z);
-				consumer.endVertex();
+				consumer.next();
 				consumer.vertex(x, BOTTOM, z + 64);
-				consumer.endVertex();
+				consumer.next();
 				consumer.vertex(x + 64, BOTTOM, z + 64);
-				consumer.endVertex();
+				consumer.next();
 			}
 		}
 	}
@@ -136,13 +136,13 @@ public class HorizonRenderer {
 		for (int x = -radius; x <= radius; x += 64) {
 			for (int z = -radius; z <= radius; z += 64) {
 				consumer.vertex(x + 64, TOP, z);
-				consumer.endVertex();
+				consumer.next();
 				consumer.vertex(x + 64, TOP, z + 64);
-				consumer.endVertex();
+				consumer.next();
 				consumer.vertex(x, TOP, z + 64);
-				consumer.endVertex();
+				consumer.next();
 				consumer.vertex(x, TOP, z);
-				consumer.endVertex();
+				consumer.next();
 			}
 		}
 	}
@@ -164,14 +164,14 @@ public class HorizonRenderer {
 		buildBottomPlane(consumer, 384);
 	}
 
-	public void renderHorizon(Matrix4f modelView, Matrix4f projection, ShaderInstance shader) {
-		if (currentRenderDistance != Minecraft.getInstance().options.getEffectiveRenderDistance()) {
-			currentRenderDistance = Minecraft.getInstance().options.getEffectiveRenderDistance();
+	public void renderHorizon(Matrix4f modelView, Matrix4f projection, ShaderProgram shader) {
+		if (currentRenderDistance != MinecraftClient.getInstance().options.getClampedViewDistance()) {
+			currentRenderDistance = MinecraftClient.getInstance().options.getClampedViewDistance();
 			rebuildBuffer();
 		}
 
 		buffer.bind();
-		buffer.drawWithShader(modelView, projection, shader);
+		buffer.draw(modelView, projection, shader);
 		VertexBuffer.unbind();
 	}
 

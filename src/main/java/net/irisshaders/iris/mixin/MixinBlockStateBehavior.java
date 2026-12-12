@@ -1,11 +1,11 @@
 package net.irisshaders.iris.mixin;
 
 import net.irisshaders.iris.shaderpack.materialmap.WorldRenderingSettings;
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.block.AbstractBlock;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockState;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.BlockView;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
@@ -27,13 +27,13 @@ import org.spongepowered.asm.mixin.Shadow;
  *         this method. </li>
  * </ul>
  */
-@Mixin(value = BlockBehaviour.BlockStateBase.class, priority = 990)
+@Mixin(value = AbstractBlock.AbstractBlockState.class, priority = 990)
 public abstract class MixinBlockStateBehavior {
 	@Shadow
 	public abstract Block getBlock();
 
 	@Shadow
-	protected abstract BlockState asState();
+	protected abstract BlockState asBlockState();
 
 	/**
 	 * @author IMS
@@ -41,8 +41,8 @@ public abstract class MixinBlockStateBehavior {
 	 */
 	@Overwrite
 	@SuppressWarnings("deprecation")
-	public float getShadeBrightness(BlockGetter blockGetter, BlockPos blockPos) {
-		float originalValue = this.getBlock().getShadeBrightness(this.asState(), blockGetter, blockPos);
+	public float getAmbientOcclusionLightLevel(BlockView blockGetter, BlockPos blockPos) {
+		float originalValue = this.getBlock().getAmbientOcclusionLightLevel(this.asBlockState(), blockGetter, blockPos);
 		float aoLightValue = WorldRenderingSettings.INSTANCE.getAmbientOcclusionLevel();
 		return 1.0F - aoLightValue * (1.0F - originalValue);
 	}

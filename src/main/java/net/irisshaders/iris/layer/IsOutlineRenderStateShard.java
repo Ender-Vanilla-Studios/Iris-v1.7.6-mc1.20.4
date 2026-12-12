@@ -1,8 +1,8 @@
 package net.irisshaders.iris.layer;
 
-import net.minecraft.client.renderer.RenderStateShard;
+import net.minecraft.client.render.RenderPhase;
 
-public class IsOutlineRenderStateShard extends RenderStateShard {
+public class IsOutlineRenderStateShard extends RenderPhase {
 	public static final IsOutlineRenderStateShard INSTANCE = new IsOutlineRenderStateShard();
 
 	private IsOutlineRenderStateShard() {

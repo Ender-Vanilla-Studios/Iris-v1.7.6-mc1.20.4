@@ -29,9 +29,7 @@ public class MixinSodiumGameOptionPages {
 			to = @At(value = "CONSTANT", args = "stringValue=options.simulationDistance")
 		),
 		at = @At(value = "INVOKE", remap = false,
-			target = "me/jellysquid/mods/sodium/client/gui/options/OptionGroup$Builder.add (" +
-				"Lme/jellysquid/mods/sodium/client/gui/options/Option;" +
-				")Lme/jellysquid/mods/sodium/client/gui/options/OptionGroup$Builder;"),
+			target = "Lme/jellysquid/mods/sodium/client/gui/options/OptionGroup$Builder;add(Lme/jellysquid/mods/sodium/client/gui/options/Option;)Lme/jellysquid/mods/sodium/client/gui/options/OptionGroup$Builder;"),
 		allow = 1)
 	private static OptionGroup.Builder iris$addMaxShadowDistanceOption(OptionGroup.Builder builder,
 																	   Option<?> candidate) {
@@ -47,9 +45,7 @@ public class MixinSodiumGameOptionPages {
 			to = @At(value = "CONSTANT", args = "stringValue=options.renderClouds")
 		),
 		at = @At(value = "INVOKE", remap = false,
-			target = "me/jellysquid/mods/sodium/client/gui/options/OptionGroup$Builder.add (" +
-				"Lme/jellysquid/mods/sodium/client/gui/options/Option;" +
-				")Lme/jellysquid/mods/sodium/client/gui/options/OptionGroup$Builder;"),
+			target = "Lme/jellysquid/mods/sodium/client/gui/options/OptionGroup$Builder;add(Lme/jellysquid/mods/sodium/client/gui/options/Option;)Lme/jellysquid/mods/sodium/client/gui/options/OptionGroup$Builder;"),
 		allow = 1)
 	private static OptionGroup.Builder iris$addColorSpaceOption(OptionGroup.Builder builder,
 																Option<?> candidate) {
@@ -65,9 +61,7 @@ public class MixinSodiumGameOptionPages {
 			to = @At(value = "CONSTANT", args = "stringValue=options.renderClouds")
 		),
 		at = @At(value = "INVOKE", remap = false,
-			target = "me/jellysquid/mods/sodium/client/gui/options/OptionGroup$Builder.add (" +
-				"Lme/jellysquid/mods/sodium/client/gui/options/Option;" +
-				")Lme/jellysquid/mods/sodium/client/gui/options/OptionGroup$Builder;"),
+			target = "Lme/jellysquid/mods/sodium/client/gui/options/OptionGroup$Builder;add(Lme/jellysquid/mods/sodium/client/gui/options/Option;)Lme/jellysquid/mods/sodium/client/gui/options/OptionGroup$Builder;"),
 		allow = 1)
 	private static Option<?> iris$replaceGraphicsQualityButton(Option<?> candidate) {
 		if (!Iris.getIrisConfig().areShadersEnabled()) {

@@ -1,13 +1,13 @@
 package net.irisshaders.iris.mixin.rendertype;
 
-import net.minecraft.client.renderer.RenderStateShard;
+import net.minecraft.client.render.RenderPhase;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(RenderStateShard.class)
+@Mixin(RenderPhase.class)
 public interface RenderStateShardAccessor {
 	@Accessor("TRANSLUCENT_TRANSPARENCY")
-	static RenderStateShard.TransparencyStateShard getTranslucentTransparency() {
+	static RenderPhase.Transparency getTranslucentTransparency() {
 		throw new AssertionError();
 	}
 

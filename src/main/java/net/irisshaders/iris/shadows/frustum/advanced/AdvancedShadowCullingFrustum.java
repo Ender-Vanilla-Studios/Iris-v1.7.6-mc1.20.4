@@ -3,8 +3,8 @@ package net.irisshaders.iris.shadows.frustum.advanced;
 import com.seibel.distanthorizons.api.interfaces.override.rendering.IDhApiShadowCullingFrustum;
 import com.seibel.distanthorizons.api.objects.math.DhApiMat4f;
 import net.irisshaders.iris.shadows.frustum.BoxCuller;
-import net.minecraft.client.renderer.culling.Frustum;
-import net.minecraft.world.phys.AABB;
+import net.minecraft.client.render.Frustum;
+import net.minecraft.util.math.Box;
 import org.joml.Math;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -269,7 +269,7 @@ public class AdvancedShadowCullingFrustum extends Frustum implements IDhApiShado
 
 	// Note: These functions are copied & modified from the vanilla Frustum class.
 	@Override
-	public void prepare(double cameraX, double cameraY, double cameraZ) {
+	public void setPosition(double cameraX, double cameraY, double cameraZ) {
 		if (this.boxCuller != null) {
 			boxCuller.setPosition(cameraX, cameraY, cameraZ);
 		}
@@ -280,7 +280,7 @@ public class AdvancedShadowCullingFrustum extends Frustum implements IDhApiShado
 	}
 
 	@Override
-	public boolean isVisible(AABB aabb) {
+	public boolean isVisible(Box aabb) {
 		if (boxCuller != null && boxCuller.isCulled(aabb)) {
 			return false;
 		}

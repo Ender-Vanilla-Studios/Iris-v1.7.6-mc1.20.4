@@ -10,16 +10,15 @@ import me.jellysquid.mods.sodium.client.gui.options.storage.MinecraftOptionsStor
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.gui.option.IrisVideoSettings;
 import net.irisshaders.iris.pathways.colorspace.ColorSpace;
-import net.minecraft.client.Options;
-import net.minecraft.network.chat.Component;
-
+import net.minecraft.client.option.GameOptions;
+import net.minecraft.text.Text;
 import java.io.IOException;
 
 public class IrisSodiumOptions {
-	public static OptionImpl<Options, Integer> createMaxShadowDistanceSlider(MinecraftOptionsStorage vanillaOpts) {
-		OptionImpl<Options, Integer> maxShadowDistanceSlider = OptionImpl.createBuilder(int.class, vanillaOpts)
-			.setName(Component.translatable("options.iris.shadowDistance"))
-			.setTooltip(Component.translatable("options.iris.shadowDistance.sodium_tooltip"))
+	public static OptionImpl<GameOptions, Integer> createMaxShadowDistanceSlider(MinecraftOptionsStorage vanillaOpts) {
+		OptionImpl<GameOptions, Integer> maxShadowDistanceSlider = OptionImpl.createBuilder(int.class, vanillaOpts)
+			.setName(Text.translatable("options.iris.shadowDistance"))
+			.setTooltip(Text.translatable("options.iris.shadowDistance.sodium_tooltip"))
 			.setControl(option -> new SliderControl(option, 0, 32, 1, translateVariableOrDisabled("options.chunks", "Disabled")))
 			.setBinding((options, value) -> {
 					IrisVideoSettings.shadowDistance = value;
@@ -39,12 +38,12 @@ public class IrisSodiumOptions {
 		return maxShadowDistanceSlider;
 	}
 
-	public static OptionImpl<Options, ColorSpace> createColorSpaceButton(MinecraftOptionsStorage vanillaOpts) {
-		OptionImpl<Options, ColorSpace> colorSpace = OptionImpl.createBuilder(ColorSpace.class, vanillaOpts)
-			.setName(Component.translatable("options.iris.colorSpace"))
-			.setTooltip(Component.translatable("options.iris.colorSpace.sodium_tooltip"))
+	public static OptionImpl<GameOptions, ColorSpace> createColorSpaceButton(MinecraftOptionsStorage vanillaOpts) {
+		OptionImpl<GameOptions, ColorSpace> colorSpace = OptionImpl.createBuilder(ColorSpace.class, vanillaOpts)
+			.setName(Text.translatable("options.iris.colorSpace"))
+			.setTooltip(Text.translatable("options.iris.colorSpace.sodium_tooltip"))
 			.setControl(option -> new CyclingControl<>(option, ColorSpace.class,
-				new Component[]{Component.literal("sRGB"), Component.literal("DCI_P3"), Component.literal("Display P3"), Component.literal("REC2020"), Component.literal("Adobe RGB")}))
+				new Text[]{Text.literal("sRGB"), Text.literal("DCI_P3"), Text.literal("Display P3"), Text.literal("REC2020"), Text.literal("Adobe RGB")}))
 			.setBinding((options, value) -> {
 					IrisVideoSettings.colorSpace = value;
 					try {
@@ -64,20 +63,20 @@ public class IrisSodiumOptions {
 
 	static ControlValueFormatter translateVariableOrDisabled(String key, String disabled) {
 		return (v) -> {
-			return v == 0 ? Component.literal(disabled) : (Component.translatable(key, v));
+			return v == 0 ? Text.literal(disabled) : (Text.translatable(key, v));
 		};
 	}
 
-	public static OptionImpl<Options, SupportedGraphicsMode> createLimitedVideoSettingsButton(MinecraftOptionsStorage vanillaOpts) {
+	public static OptionImpl<GameOptions, SupportedGraphicsMode> createLimitedVideoSettingsButton(MinecraftOptionsStorage vanillaOpts) {
 		return OptionImpl.createBuilder(SupportedGraphicsMode.class, vanillaOpts)
-			.setName(Component.translatable("options.graphics"))
+			.setName(Text.translatable("options.graphics"))
 			// TODO: State that Fabulous Graphics is incompatible with Shader Packs in the tooltip
-			.setTooltip(Component.translatable("sodium.options.graphics_quality.tooltip"))
+			.setTooltip(Text.translatable("sodium.options.graphics_quality.tooltip"))
 			.setControl(option -> new CyclingControl<>(option, SupportedGraphicsMode.class,
-				new Component[]{Component.translatable("options.graphics.fast"), Component.translatable("options.graphics.fancy")}))
+				new Text[]{Text.translatable("options.graphics.fast"), Text.translatable("options.graphics.fancy")}))
 			.setBinding(
-				(opts, value) -> opts.graphicsMode().set(value.toVanilla()),
-				opts -> SupportedGraphicsMode.fromVanilla(opts.graphicsMode().get()))
+				(opts, value) -> opts.getGraphicsMode().setValue(value.toVanilla()),
+				opts -> SupportedGraphicsMode.fromVanilla(opts.getGraphicsMode().getValue()))
 			.setImpact(OptionImpact.HIGH)
 			.setFlags(OptionFlag.REQUIRES_RENDERER_RELOAD)
 			.build();

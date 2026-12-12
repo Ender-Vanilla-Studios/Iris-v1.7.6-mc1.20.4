@@ -1,6 +1,6 @@
 package net.irisshaders.iris.texture.mipmap;
 
-import net.minecraft.util.FastColor;
+import net.minecraft.util.math.ColorHelper;
 
 public class ChannelMipmapGenerator extends AbstractMipmapGenerator {
 	protected final BlendFunction redFunc;
@@ -17,30 +17,30 @@ public class ChannelMipmapGenerator extends AbstractMipmapGenerator {
 
 	@Override
 	public int blend(int c0, int c1, int c2, int c3) {
-		return FastColor.ABGR32.color(
+		return ColorHelper.Abgr.getAbgr(
 			alphaFunc.blend(
-				FastColor.ABGR32.alpha(c0),
-				FastColor.ABGR32.alpha(c1),
-				FastColor.ABGR32.alpha(c2),
-				FastColor.ABGR32.alpha(c3)
+				ColorHelper.Abgr.getAlpha(c0),
+				ColorHelper.Abgr.getAlpha(c1),
+				ColorHelper.Abgr.getAlpha(c2),
+				ColorHelper.Abgr.getAlpha(c3)
 			),
 			blueFunc.blend(
-				FastColor.ABGR32.blue(c0),
-				FastColor.ABGR32.blue(c1),
-				FastColor.ABGR32.blue(c2),
-				FastColor.ABGR32.blue(c3)
+				ColorHelper.Abgr.getBlue(c0),
+				ColorHelper.Abgr.getBlue(c1),
+				ColorHelper.Abgr.getBlue(c2),
+				ColorHelper.Abgr.getBlue(c3)
 			),
 			greenFunc.blend(
-				FastColor.ABGR32.green(c0),
-				FastColor.ABGR32.green(c1),
-				FastColor.ABGR32.green(c2),
-				FastColor.ABGR32.green(c3)
+				ColorHelper.Abgr.getGreen(c0),
+				ColorHelper.Abgr.getGreen(c1),
+				ColorHelper.Abgr.getGreen(c2),
+				ColorHelper.Abgr.getGreen(c3)
 			),
 			redFunc.blend(
-				FastColor.ABGR32.red(c0),
-				FastColor.ABGR32.red(c1),
-				FastColor.ABGR32.red(c2),
-				FastColor.ABGR32.red(c3)
+				ColorHelper.Abgr.getRed(c0),
+				ColorHelper.Abgr.getRed(c1),
+				ColorHelper.Abgr.getRed(c2),
+				ColorHelper.Abgr.getRed(c3)
 			)
 		);
 	}

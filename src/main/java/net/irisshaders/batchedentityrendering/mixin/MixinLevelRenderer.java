@@ -1,19 +1,19 @@
 package net.irisshaders.batchedentityrendering.mixin;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import net.irisshaders.batchedentityrendering.impl.DrawCallTrackingRenderBuffers;
 import net.irisshaders.batchedentityrendering.impl.FullyBufferedMultiBufferSource;
 import net.irisshaders.batchedentityrendering.impl.Groupable;
 import net.irisshaders.batchedentityrendering.impl.RenderBuffersExt;
 import net.irisshaders.batchedentityrendering.impl.TransparencyType;
 import net.irisshaders.iris.shaderpack.materialmap.WorldRenderingSettings;
-import net.minecraft.client.Camera;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderBuffers;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.BufferBuilderStorage;
+import net.minecraft.client.render.Camera;
+import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.WorldRenderer;
+import net.minecraft.client.util.math.MatrixStack;
 import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -28,76 +28,76 @@ import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
  * with different entities.
  */
 // Uses a priority of 999 to apply before the main Iris mixins to draw entities before deferred runs.
-@Mixin(value = LevelRenderer.class, priority = 999)
+@Mixin(value = WorldRenderer.class, priority = 999)
 public class MixinLevelRenderer {
 	private static final String RENDER_ENTITY =
-		"Lnet/minecraft/client/renderer/LevelRenderer;renderEntity(Lnet/minecraft/world/entity/Entity;DDDFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;)V";
+		"Lnet/minecraft/client/render/WorldRenderer;renderEntity(Lnet/minecraft/entity/Entity;DDDFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;)V";
 
 	@Shadow
-	private RenderBuffers renderBuffers;
+	private BufferBuilderStorage bufferBuilders;
 
 	@Unique
 	private Groupable groupable;
 
-	@Inject(method = "renderLevel", at = @At("HEAD"))
-	private void batchedentityrendering$beginLevelRender(PoseStack poseStack, float f, long l, boolean bl, Camera camera, GameRenderer gameRenderer, LightTexture lightTexture, Matrix4f projectionMatrix, CallbackInfo ci) {
-		if (renderBuffers instanceof DrawCallTrackingRenderBuffers) {
-			((DrawCallTrackingRenderBuffers) renderBuffers).resetDrawCounts();
+	@Inject(method = "render", at = @At("HEAD"))
+	private void batchedentityrendering$beginLevelRender(MatrixStack poseStack, float f, long l, boolean bl, Camera camera, GameRenderer gameRenderer, LightmapTextureManager lightTexture, Matrix4f projectionMatrix, CallbackInfo ci) {
+		if (bufferBuilders instanceof DrawCallTrackingRenderBuffers) {
+			((DrawCallTrackingRenderBuffers) bufferBuilders).resetDrawCounts();
 		}
 
-		((RenderBuffersExt) renderBuffers).beginLevelRendering();
-		MultiBufferSource provider = renderBuffers.bufferSource();
+		((RenderBuffersExt) bufferBuilders).beginLevelRendering();
+		VertexConsumerProvider provider = bufferBuilders.getEntityVertexConsumers();
 
 		if (provider instanceof Groupable) {
 			groupable = (Groupable) provider;
 		}
 	}
 
-	@Inject(method = "renderLevel", at = @At(value = "INVOKE", target = RENDER_ENTITY))
-	private void batchedentityrendering$preRenderEntity(PoseStack poseStack, float f, long l, boolean bl, Camera camera, GameRenderer gameRenderer, LightTexture lightTexture, Matrix4f projectionMatrix, CallbackInfo ci) {
+	@Inject(method = "render", at = @At(value = "INVOKE", target = RENDER_ENTITY))
+	private void batchedentityrendering$preRenderEntity(MatrixStack poseStack, float f, long l, boolean bl, Camera camera, GameRenderer gameRenderer, LightmapTextureManager lightTexture, Matrix4f projectionMatrix, CallbackInfo ci) {
 		if (groupable != null) {
 			groupable.startGroup();
 		}
 	}
 
-	@Inject(method = "renderLevel", at = @At(value = "INVOKE", target = RENDER_ENTITY, shift = At.Shift.AFTER))
-	private void batchedentityrendering$postRenderEntity(PoseStack poseStack, float f, long l, boolean bl, Camera camera, GameRenderer gameRenderer, LightTexture lightTexture, Matrix4f projectionMatrix, CallbackInfo ci) {
+	@Inject(method = "render", at = @At(value = "INVOKE", target = RENDER_ENTITY, shift = At.Shift.AFTER))
+	private void batchedentityrendering$postRenderEntity(MatrixStack poseStack, float f, long l, boolean bl, Camera camera, GameRenderer gameRenderer, LightmapTextureManager lightTexture, Matrix4f projectionMatrix, CallbackInfo ci) {
 		if (groupable != null) {
 			groupable.endGroup();
 		}
 	}
 
-	@Inject(method = "renderLevel", at = @At(value = "CONSTANT", args = "stringValue=translucent"), locals = LocalCapture.CAPTURE_FAILHARD)
-	private void batchedentityrendering$beginTranslucents(PoseStack poseStack, float f, long l, boolean bl, Camera camera, GameRenderer gameRenderer, LightTexture lightTexture, Matrix4f projectionMatrix, CallbackInfo ci) {
-		if (renderBuffers.bufferSource() instanceof FullyBufferedMultiBufferSource fullyBufferedMultiBufferSource) {
+	@Inject(method = "render", at = @At(value = "CONSTANT", args = "stringValue=translucent"), locals = LocalCapture.CAPTURE_FAILHARD)
+	private void batchedentityrendering$beginTranslucents(MatrixStack poseStack, float f, long l, boolean bl, Camera camera, GameRenderer gameRenderer, LightmapTextureManager lightTexture, Matrix4f projectionMatrix, CallbackInfo ci) {
+		if (bufferBuilders.getEntityVertexConsumers() instanceof FullyBufferedMultiBufferSource fullyBufferedMultiBufferSource) {
 			fullyBufferedMultiBufferSource.readyUp();
 		}
 
 		if (WorldRenderingSettings.INSTANCE.shouldSeparateEntityDraws()) {
-			Minecraft.getInstance().getProfiler().popPush("entity_draws_opaque");
-			if (renderBuffers.bufferSource() instanceof FullyBufferedMultiBufferSource source) {
+			MinecraftClient.getInstance().getProfiler().swap("entity_draws_opaque");
+			if (bufferBuilders.getEntityVertexConsumers() instanceof FullyBufferedMultiBufferSource source) {
 				source.endBatchWithType(TransparencyType.OPAQUE);
 				source.endBatchWithType(TransparencyType.OPAQUE_DECAL);
 			} else {
-				this.renderBuffers.bufferSource().endBatch();
+				this.bufferBuilders.getEntityVertexConsumers().draw();
 			}
 		} else {
-			Minecraft.getInstance().getProfiler().popPush("entity_draws");
-			this.renderBuffers.bufferSource().endBatch();
+			MinecraftClient.getInstance().getProfiler().swap("entity_draws");
+			this.bufferBuilders.getEntityVertexConsumers().draw();
 		}
 	}
 
 
-	@Inject(method = "renderLevel", at = @At(value = "CONSTANT", args = "stringValue=translucent", shift = At.Shift.AFTER), locals = LocalCapture.CAPTURE_FAILHARD)
-	private void batchedentityrendering$endTranslucents(PoseStack poseStack, float f, long l, boolean bl, Camera camera, GameRenderer gameRenderer, LightTexture lightTexture, Matrix4f projectionMatrix, CallbackInfo ci) {
+	@Inject(method = "render", at = @At(value = "CONSTANT", args = "stringValue=translucent", shift = At.Shift.AFTER), locals = LocalCapture.CAPTURE_FAILHARD)
+	private void batchedentityrendering$endTranslucents(MatrixStack poseStack, float f, long l, boolean bl, Camera camera, GameRenderer gameRenderer, LightmapTextureManager lightTexture, Matrix4f projectionMatrix, CallbackInfo ci) {
 		if (WorldRenderingSettings.INSTANCE.shouldSeparateEntityDraws()) {
-			this.renderBuffers.bufferSource().endBatch();
+			this.bufferBuilders.getEntityVertexConsumers().draw();
 		}
 	}
 
-	@Inject(method = "renderLevel", at = @At("RETURN"))
-	private void batchedentityrendering$endLevelRender(PoseStack poseStack, float f, long l, boolean bl, Camera camera, GameRenderer gameRenderer, LightTexture lightTexture, Matrix4f projectionMatrix, CallbackInfo ci) {
-		((RenderBuffersExt) renderBuffers).endLevelRendering();
+	@Inject(method = "render", at = @At("RETURN"))
+	private void batchedentityrendering$endLevelRender(MatrixStack poseStack, float f, long l, boolean bl, Camera camera, GameRenderer gameRenderer, LightmapTextureManager lightTexture, Matrix4f projectionMatrix, CallbackInfo ci) {
+		((RenderBuffersExt) bufferBuilders).endLevelRendering();
 		groupable = null;
 	}
 }

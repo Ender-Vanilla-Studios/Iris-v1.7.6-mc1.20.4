@@ -1,9 +1,9 @@
 package net.irisshaders.iris.vertices;
 
-import com.mojang.blaze3d.vertex.VertexFormat;
 import net.irisshaders.iris.api.v0.IrisTextVertexSink;
 import net.irisshaders.iris.uniforms.CapturedRenderingState;
 import net.irisshaders.iris.vertices.views.QuadView;
+import net.minecraft.client.render.VertexFormat;
 import org.joml.Vector3f;
 import org.lwjgl.system.MemoryUtil;
 
@@ -11,7 +11,7 @@ import java.nio.ByteBuffer;
 import java.util.function.IntFunction;
 
 public class IrisTextVertexSinkImpl implements IrisTextVertexSink {
-	private static final int STRIDE = IrisVertexFormats.GLYPH.getVertexSize();
+	private static final int STRIDE = IrisVertexFormats.GLYPH.getVertexSizeByte();
 	private static final int OFFSET_POSITION = 0;
 	private static final int OFFSET_COLOR = 12;
 	private static final int OFFSET_TEXTURE = 16;
@@ -29,7 +29,7 @@ public class IrisTextVertexSinkImpl implements IrisTextVertexSink {
 	private float vSum;
 
 	public IrisTextVertexSinkImpl(int maxQuadCount, IntFunction<ByteBuffer> buffer) {
-		this.buffer = buffer.apply(format.getVertexSize() * 4 * maxQuadCount);
+		this.buffer = buffer.apply(format.getVertexSizeByte() * 4 * maxQuadCount);
 		this.elementOffset = MemoryUtil.memAddress(this.buffer);
 	}
 
@@ -78,7 +78,7 @@ public class IrisTextVertexSinkImpl implements IrisTextVertexSink {
 			vertexCount = 0;
 			uSum *= 0.25f;
 			vSum *= 0.25f;
-			quad.setup(elementOffset, IrisVertexFormats.GLYPH.getVertexSize());
+			quad.setup(elementOffset, IrisVertexFormats.GLYPH.getVertexSizeByte());
 
 			NormalHelper.computeFaceNormal(saveNormal, quad);
 			float normalX = saveNormal.x;

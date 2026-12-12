@@ -4,7 +4,6 @@
   "package": "net.irisshaders.iris.mixin.fantastic",
   "compatibilityLevel": "JAVA_8",
   "client": [
-    "MixinFireworkSparkParticle",
     "MixinLevelRenderer",
     "MixinParticleEngine",
     "MixinStationaryItemParticle",

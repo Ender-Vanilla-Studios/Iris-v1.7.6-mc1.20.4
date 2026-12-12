@@ -2,9 +2,7 @@ package net.irisshaders.iris.mixin.shadows;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.irisshaders.iris.shadows.ShadowRenderer;
-import net.minecraft.client.Camera;
-import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.render.WorldRenderer;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -23,7 +21,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * if we apply with the same priority, then we'll just get a Mixin error due to the injects conflicting with the
  * {@code @Overwrite}. Using {@code @Group} allows us to avoid a fragile Mixin plugin.
  */
-@Mixin(value = LevelRenderer.class, priority = 1010)
+@Mixin(value = WorldRenderer.class, priority = 1010)
 public abstract class MixinPreventRebuildNearInShadowPass {
 
 }

@@ -1,12 +1,12 @@
 package net.irisshaders.iris.targets.backed;
 
-import com.mojang.blaze3d.platform.NativeImage;
-import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.util.FastColor;
+import net.minecraft.client.texture.NativeImage;
+import net.minecraft.client.texture.NativeImageBackedTexture;
+import net.minecraft.util.math.ColorHelper;
 
-public class NativeImageBackedSingleColorTexture extends DynamicTexture {
+public class NativeImageBackedSingleColorTexture extends NativeImageBackedTexture {
 	public NativeImageBackedSingleColorTexture(int red, int green, int blue, int alpha) {
-		super(create(FastColor.ABGR32.color(alpha, blue, green, red)));
+		super(create(ColorHelper.Abgr.getAbgr(alpha, blue, green, red)));
 	}
 
 	public NativeImageBackedSingleColorTexture(int rgba) {
@@ -16,7 +16,7 @@ public class NativeImageBackedSingleColorTexture extends DynamicTexture {
 	private static NativeImage create(int color) {
 		NativeImage image = new NativeImage(NativeImage.Format.RGBA, 1, 1, false);
 
-		image.setPixelRGBA(0, 0, color);
+		image.setColor(0, 0, color);
 
 		return image;
 	}

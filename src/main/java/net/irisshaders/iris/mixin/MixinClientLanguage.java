@@ -3,10 +3,10 @@ package net.irisshaders.iris.mixin;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.shaderpack.LanguageMap;
 import net.irisshaders.iris.shaderpack.ShaderPack;
-import net.minecraft.client.resources.language.ClientLanguage;
-import net.minecraft.locale.Language;
-import net.minecraft.server.packs.resources.Resource;
-import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.client.resource.language.TranslationStorage;
+import net.minecraft.resource.Resource;
+import net.minecraft.resource.ResourceManager;
+import net.minecraft.util.Language;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -33,10 +33,8 @@ import java.util.Map;
  *
  * @see <a href="https://github.com/devs-immortal/Incubus-Core/blob/4edfff0f088bc1b7ea77a1d475f76801a03179a4/src/main/java/net/id/incubus_core/mixin/devel/client/TranslationStorageMixin.java">Incubus-Core translation mixin</a>
  */
-@Mixin(value = ClientLanguage.class, priority = 990)
+@Mixin(value = TranslationStorage.class, priority = 990)
 public class MixinClientLanguage {
-	private static final String LOAD = "Lnet/minecraft/client/resources/language/ClientLanguage;loadFrom(Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/util/List;)Lnet/minecraft/client/resources/language/ClientLanguage;";
-
 	// This is needed to keep track of which language code we need to grab our lang files from
 	// TODO: Don't make this static. It probably won't break things as-is, but making it an instance variable
 	//       is more resilient.
@@ -45,18 +43,18 @@ public class MixinClientLanguage {
 
 	@Shadow
 	@Final
-	private Map<String, String> storage;
+	private Map<String, String> translations;
 
-	@Inject(method = "appendFrom", at = @At(value = "HEAD"), locals = LocalCapture.CAPTURE_FAILHARD)
+	@Inject(method = "load(Ljava/lang/String;Ljava/util/List;Ljava/util/Map;)V", at = @At(value = "HEAD"), locals = LocalCapture.CAPTURE_FAILHARD)
 	private static void injectFrom(String string, List<Resource> list, Map<String, String> map, CallbackInfo ci) {
 		String json = String.format(Locale.ROOT, "lang/%s.json", string);
 		if (Iris.class.getResource("/assets/iris/" + json) != null) {
-			Language.loadFromJson(Iris.class.getResourceAsStream("/assets/iris/" + json), map::put);
+			Language.load(Iris.class.getResourceAsStream("/assets/iris/" + json), map::put);
 		}
 	}
 
-	@Inject(method = "loadFrom", at = @At("HEAD"))
-	private static void check(ResourceManager resourceManager, List<String> definitions, boolean bl, CallbackInfoReturnable<ClientLanguage> cir) {
+	@Inject(method = "load(Lnet/minecraft/resource/ResourceManager;Ljava/util/List;Z)Lnet/minecraft/client/resource/language/TranslationStorage;", at = @At("HEAD"))
+	private static void check(ResourceManager resourceManager, List<String> definitions, boolean bl, CallbackInfoReturnable<TranslationStorage> cir) {
 		// Make sure the language codes don't carry over!
 		languageCodes.clear();
 
@@ -64,7 +62,7 @@ public class MixinClientLanguage {
 		new LinkedList<>(definitions).descendingIterator().forEachRemaining(languageCodes::add);
 	}
 
-	@Inject(method = "getOrDefault", at = @At("HEAD"), cancellable = true)
+	@Inject(method = "get", at = @At("HEAD"), cancellable = true)
 	private void iris$addLanguageEntries(String key, String value, CallbackInfoReturnable<String> cir) {
 		String override = iris$lookupOverriddenEntry(key);
 
@@ -73,7 +71,7 @@ public class MixinClientLanguage {
 		}
 	}
 
-	@Inject(method = "has", at = @At("HEAD"), cancellable = true)
+	@Inject(method = "hasTranslation", at = @At("HEAD"), cancellable = true)
 	private void iris$addLanguageEntriesToTranslationChecks(String key, CallbackInfoReturnable<Boolean> cir) {
 		String override = iris$lookupOverriddenEntry(key);
 
@@ -99,7 +97,7 @@ public class MixinClientLanguage {
 		// language. If they do, we load that, but if they do not, we load "en_us" instead.
 		LanguageMap languageMap = pack.getLanguageMap();
 
-		if (storage.containsKey(key)) {
+		if (this.translations.containsKey(key)) {
 			// TODO: Should we allow shader packs to override existing MC translations?
 			return null;
 		}

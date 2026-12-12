@@ -1,13 +1,13 @@
 package net.irisshaders.iris.compat.sodium.mixin.font;
 
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.caffeinemc.mods.sodium.api.util.ColorABGR;
 import net.caffeinemc.mods.sodium.api.vertex.buffer.VertexBufferWriter;
 import net.caffeinemc.mods.sodium.api.vertex.format.common.GlyphVertex;
 import net.irisshaders.iris.api.v0.IrisApi;
 import net.irisshaders.iris.compat.sodium.impl.vertex_format.entity_xhfp.GlyphVertexExt;
 import net.irisshaders.iris.vertices.ImmediateState;
-import net.minecraft.client.gui.font.glyphs.BakedGlyph;
+import net.minecraft.client.font.GlyphRenderer;
+import net.minecraft.client.render.VertexConsumer;
 import org.joml.Math;
 import org.joml.Matrix4f;
 import org.lwjgl.system.MemoryStack;
@@ -16,39 +16,39 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 
-@Mixin(BakedGlyph.class)
+@Mixin(GlyphRenderer.class)
 public class MixinGlyphRenderer {
 	@Shadow
 	@Final
-	private float left;
+	private float minX;
 
 	@Shadow
 	@Final
-	private float right;
+	private float maxX;
 
 	@Shadow
 	@Final
-	private float up;
+	private float minY;
 
 	@Shadow
 	@Final
-	private float down;
+	private float maxY;
 
 	@Shadow
 	@Final
-	private float u0;
+	private float minU;
 
 	@Shadow
 	@Final
-	private float v0;
+	private float minV;
 
 	@Shadow
 	@Final
-	private float v1;
+	private float maxV;
 
 	@Shadow
 	@Final
-	private float u1;
+	private float maxU;
 
 	private static void write(boolean ext, long buffer,
 							  Matrix4f matrix, float x, float y, float z, int color, float u, float v, int light) {
@@ -68,11 +68,11 @@ public class MixinGlyphRenderer {
 	 * @author JellySquid
 	 */
 	@Overwrite
-	public void render(boolean italic, float x, float y, Matrix4f matrix, VertexConsumer vertexConsumer, float red, float green, float blue, float alpha, int light) {
-		float x1 = x + this.left;
-		float x2 = x + this.right;
-		float y1 = this.up - 3.0F;
-		float y2 = this.down - 3.0F;
+	public void draw(boolean italic, float x, float y, Matrix4f matrix, VertexConsumer vertexConsumer, float red, float green, float blue, float alpha, int light) {
+		float x1 = x + this.minX;
+		float x2 = x + this.maxX;
+		float y1 = this.minY - 3.0F;
+		float y2 = this.maxY - 3.0F;
 		float h1 = y + y1;
 		float h2 = y + y2;
 		float w1 = italic ? 1.0F - 0.25F * y1 : 0.0F;
@@ -88,16 +88,16 @@ public class MixinGlyphRenderer {
 			long buffer = stack.nmalloc(4 * stride);
 			long ptr = buffer;
 
-			write(ext, ptr, matrix, x1 + w1, h1, 0.0F, color, this.u0, this.v0, light);
+			write(ext, ptr, matrix, x1 + w1, h1, 0.0F, color, this.minU, this.minV, light);
 			ptr += stride;
 
-			write(ext, ptr, matrix, x1 + w2, h2, 0.0F, color, this.u0, this.v1, light);
+			write(ext, ptr, matrix, x1 + w2, h2, 0.0F, color, this.minU, this.maxV, light);
 			ptr += stride;
 
-			write(ext, ptr, matrix, x2 + w2, h2, 0.0F, color, this.u1, this.v1, light);
+			write(ext, ptr, matrix, x2 + w2, h2, 0.0F, color, this.maxU, this.maxV, light);
 			ptr += stride;
 
-			write(ext, ptr, matrix, x2 + w1, h1, 0.0F, color, this.u1, this.v0, light);
+			write(ext, ptr, matrix, x2 + w1, h1, 0.0F, color, this.maxU, this.minV, light);
 			ptr += stride;
 
 			writer.push(stack, buffer, 4, ext ? GlyphVertexExt.FORMAT : GlyphVertex.FORMAT);

@@ -11,7 +11,7 @@ import net.irisshaders.iris.gl.uniform.UniformHolder;
 import net.irisshaders.iris.gl.uniform.UniformType;
 import net.irisshaders.iris.gl.uniform.UniformUpdateFrequency;
 import net.irisshaders.iris.uniforms.SystemTimeUniforms;
-import net.minecraft.client.Minecraft;
+import net.minecraft.client.MinecraftClient;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.ARBShaderImageLoadStore;
 import org.lwjgl.opengl.GL20C;
@@ -45,10 +45,10 @@ public class ProgramUniforms {
 	}
 
 	private static long getCurrentTick() {
-		if (Minecraft.getInstance().level == null) {
+		if (MinecraftClient.getInstance().world == null) {
 			return 0L;
 		} else {
-			return Minecraft.getInstance().level.getGameTime();
+			return MinecraftClient.getInstance().world.getTime();
 		}
 	}
 

@@ -5,32 +5,31 @@ import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import net.irisshaders.iris.gl.uniform.FloatSupplier;
 import net.irisshaders.iris.gl.uniform.UniformHolder;
 import net.irisshaders.iris.parsing.BiomeCategories;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.registry.entry.RegistryEntry;
+import net.minecraft.registry.tag.BiomeTags;
+import net.minecraft.world.biome.Biome;
 import net.irisshaders.iris.mixinterface.ExtendedBiome;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.core.Holder;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.tags.BiomeTags;
-import net.minecraft.world.level.biome.Biome;
-
 import java.util.function.IntSupplier;
 import java.util.function.ToIntFunction;
 
 import static net.irisshaders.iris.gl.uniform.UniformUpdateFrequency.PER_TICK;
 
 public class BiomeUniforms {
-	private static final Object2IntMap<ResourceKey<Biome>> biomeMap = new Object2IntOpenHashMap<>();
+	private static final Object2IntMap<RegistryKey<Biome>> biomeMap = new Object2IntOpenHashMap<>();
 
-	public static Object2IntMap<ResourceKey<Biome>> getBiomeMap() {
+	public static Object2IntMap<RegistryKey<Biome>> getBiomeMap() {
 		return biomeMap;
 	}
 
 	public static void addBiomeUniforms(UniformHolder uniforms) {
 		uniforms
 			.uniform1i(PER_TICK, "biome", playerI(player ->
-				biomeMap.getInt(player.level().getBiome(player.blockPosition()).unwrapKey().orElse(null))))
+				biomeMap.getInt(player.getWorld().getBiome(player.getBlockPos()).getKey().orElse(null))))
 			.uniform1i(PER_TICK, "biome_category", playerI(player -> {
-				Holder<Biome> holder = player.level().getBiome(player.blockPosition());
+				RegistryEntry<Biome> holder = player.getWorld().getBiome(player.getBlockPos());
 				ExtendedBiome extendedBiome = ((ExtendedBiome) (Object) holder.value());
 				if (extendedBiome.getBiomeCategory() == -1) {
 					extendedBiome.setBiomeCategory(getBiomeCategory(holder).ordinal());
@@ -40,7 +39,7 @@ public class BiomeUniforms {
 				}
 			}))
 			.uniform1i(PER_TICK, "biome_precipitation", playerI(player -> {
-				Biome.Precipitation precipitation = player.level().getBiome(player.blockPosition()).value().getPrecipitationAt(player.blockPosition());
+				Biome.Precipitation precipitation = player.getWorld().getBiome(player.getBlockPos()).value().getPrecipitation(player.getBlockPos());
 				return switch (precipitation) {
 					case NONE -> 0;
 					case RAIN -> 1;
@@ -48,55 +47,55 @@ public class BiomeUniforms {
 				};
 			}))
 			.uniform1f(PER_TICK, "rainfall", playerF(player ->
-				((ExtendedBiome) (Object) player.level().getBiome(player.blockPosition()).value()).getDownfall()))
+				((ExtendedBiome) (Object) player.getWorld().getBiome(player.getBlockPos()).value()).getDownfall()))
 			.uniform1f(PER_TICK, "temperature", playerF(player ->
-				player.level().getBiome(player.blockPosition()).value().getBaseTemperature()));
+				player.getWorld().getBiome(player.getBlockPos()).value().getTemperature()));
 	}
 
-	private static BiomeCategories getBiomeCategory(Holder<Biome> holder) {
-		if (holder.is(BiomeTags.WITHOUT_WANDERING_TRADER_SPAWNS)) {
+	private static BiomeCategories getBiomeCategory(RegistryEntry<Biome> holder) {
+		if (holder.isIn(BiomeTags.WITHOUT_WANDERING_TRADER_SPAWNS)) {
 			// Literally only the void has this...
 			return BiomeCategories.NONE;
-		} else if (holder.is(BiomeTags.HAS_VILLAGE_SNOWY)) {
+		} else if (holder.isIn(BiomeTags.VILLAGE_SNOWY_HAS_STRUCTURE)) {
 			return BiomeCategories.ICY;
-		} else if (holder.is(BiomeTags.IS_HILL)) {
+		} else if (holder.isIn(BiomeTags.IS_HILL)) {
 			return BiomeCategories.EXTREME_HILLS;
-		} else if (holder.is(BiomeTags.IS_TAIGA)) {
+		} else if (holder.isIn(BiomeTags.IS_TAIGA)) {
 			return BiomeCategories.TAIGA;
-		} else if (holder.is(BiomeTags.IS_OCEAN)) {
+		} else if (holder.isIn(BiomeTags.IS_OCEAN)) {
 			return BiomeCategories.OCEAN;
-		} else if (holder.is(BiomeTags.IS_JUNGLE)) {
+		} else if (holder.isIn(BiomeTags.IS_JUNGLE)) {
 			return BiomeCategories.JUNGLE;
-		} else if (holder.is(BiomeTags.IS_FOREST)) {
+		} else if (holder.isIn(BiomeTags.IS_FOREST)) {
 			return BiomeCategories.FOREST;
-		} else if (holder.is(BiomeTags.IS_BADLANDS)) {
+		} else if (holder.isIn(BiomeTags.IS_BADLANDS)) {
 			return BiomeCategories.MESA;
-		} else if (holder.is(BiomeTags.IS_NETHER)) {
+		} else if (holder.isIn(BiomeTags.IS_NETHER)) {
 			return BiomeCategories.NETHER;
-		} else if (holder.is(BiomeTags.IS_END)) {
+		} else if (holder.isIn(BiomeTags.IS_END)) {
 			return BiomeCategories.THE_END;
-		} else if (holder.is(BiomeTags.IS_BEACH)) {
+		} else if (holder.isIn(BiomeTags.IS_BEACH)) {
 			return BiomeCategories.BEACH;
-		} else if (holder.is(BiomeTags.HAS_DESERT_PYRAMID)) {
+		} else if (holder.isIn(BiomeTags.DESERT_PYRAMID_HAS_STRUCTURE)) {
 			return BiomeCategories.DESERT;
-		} else if (holder.is(BiomeTags.IS_RIVER)) {
+		} else if (holder.isIn(BiomeTags.IS_RIVER)) {
 			return BiomeCategories.RIVER;
-		} else if (holder.is(BiomeTags.HAS_CLOSER_WATER_FOG)) {
+		} else if (holder.isIn(BiomeTags.HAS_CLOSER_WATER_FOG)) {
 			return BiomeCategories.SWAMP;
-		} else if (holder.is(BiomeTags.PLAYS_UNDERWATER_MUSIC)) {
+		} else if (holder.isIn(BiomeTags.PLAYS_UNDERWATER_MUSIC)) {
 			return BiomeCategories.UNDERGROUND;
-		} else if (holder.is(BiomeTags.WITHOUT_ZOMBIE_SIEGES)) {
+		} else if (holder.isIn(BiomeTags.WITHOUT_ZOMBIE_SIEGES)) {
 			return BiomeCategories.MUSHROOM;
-		} else if (holder.is(BiomeTags.IS_MOUNTAIN)) {
+		} else if (holder.isIn(BiomeTags.IS_MOUNTAIN)) {
 			return BiomeCategories.MOUNTAIN;
 		} else {
 			return BiomeCategories.PLAINS;
 		}
 	}
 
-	static IntSupplier playerI(ToIntFunction<LocalPlayer> function) {
+	static IntSupplier playerI(ToIntFunction<ClientPlayerEntity> function) {
 		return () -> {
-			LocalPlayer player = Minecraft.getInstance().player;
+			ClientPlayerEntity player = MinecraftClient.getInstance().player;
 			if (player == null) {
 				return 0; // TODO: I'm not sure what I'm supposed to do here?
 			} else {
@@ -105,9 +104,9 @@ public class BiomeUniforms {
 		};
 	}
 
-	static FloatSupplier playerF(ToFloatFunction<LocalPlayer> function) {
+	static FloatSupplier playerF(ToFloatFunction<ClientPlayerEntity> function) {
 		return () -> {
-			LocalPlayer player = Minecraft.getInstance().player;
+			ClientPlayerEntity player = MinecraftClient.getInstance().player;
 			if (player == null) {
 				return 0.0f; // TODO: I'm not sure what I'm supposed to do here?
 			} else {

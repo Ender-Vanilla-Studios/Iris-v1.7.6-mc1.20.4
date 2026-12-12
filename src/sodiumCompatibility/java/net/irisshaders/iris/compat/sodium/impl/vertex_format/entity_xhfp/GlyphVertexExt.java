@@ -1,6 +1,5 @@
 package net.irisshaders.iris.compat.sodium.impl.vertex_format.entity_xhfp;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import me.jellysquid.mods.sodium.client.model.quad.ModelQuadView;
 import net.caffeinemc.mods.sodium.api.util.NormI8;
 import net.caffeinemc.mods.sodium.api.vertex.buffer.VertexBufferWriter;
@@ -9,6 +8,7 @@ import net.caffeinemc.mods.sodium.api.vertex.format.VertexFormatRegistry;
 import net.irisshaders.iris.uniforms.CapturedRenderingState;
 import net.irisshaders.iris.vertices.IrisVertexFormats;
 import net.irisshaders.iris.vertices.NormalHelper;
+import net.minecraft.client.util.math.MatrixStack;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -17,7 +17,7 @@ import org.lwjgl.system.MemoryUtil;
 
 public final class GlyphVertexExt {
 	public static final VertexFormatDescription FORMAT = VertexFormatRegistry.instance().get(IrisVertexFormats.GLYPH);
-	public static final int STRIDE = IrisVertexFormats.GLYPH.getVertexSize();
+	public static final int STRIDE = IrisVertexFormats.GLYPH.getVertexSizeByte();
 
 	private static final int OFFSET_POSITION = 0;
 	private static final int OFFSET_COLOR = 12;
@@ -92,16 +92,16 @@ public final class GlyphVertexExt {
 		vSum = 0;
 	}
 
-	public static void writeQuadVertices(VertexBufferWriter writer, PoseStack.Pose matrices, ModelQuadView quad, int light, int color) {
-		Matrix3f matNormal = matrices.normal();
-		Matrix4f matPosition = matrices.pose();
+	public static void writeQuadVertices(VertexBufferWriter writer, MatrixStack.Entry matrices, ModelQuadView quad, int light, int color) {
+		Matrix3f matNormal = matrices.getNormalMatrix();
+		Matrix4f matPosition = matrices.getPositionMatrix();
 
 		try (MemoryStack stack = MemoryStack.stackPush()) {
 			long buffer = stack.nmalloc(4 * STRIDE);
 			long ptr = buffer;
 
 			// The packed normal vector
-			var n = quad.getLightFace().step();
+			var n = quad.getLightFace().getUnitVector();
 			float nx = n.x;
 			float ny = n.y;
 			float nz = n.z;

@@ -1,11 +1,11 @@
 package net.irisshaders.iris.uniforms;
 
-import com.mojang.blaze3d.shaders.FogShape;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.irisshaders.iris.gl.state.FogMode;
 import net.irisshaders.iris.gl.state.StateUpdateNotifiers;
 import net.irisshaders.iris.gl.uniform.DynamicUniformHolder;
 import net.irisshaders.iris.gl.uniform.UniformUpdateFrequency;
+import net.minecraft.client.render.FogShape;
 import org.joml.Vector3f;
 import org.lwjgl.opengl.GL11;
 

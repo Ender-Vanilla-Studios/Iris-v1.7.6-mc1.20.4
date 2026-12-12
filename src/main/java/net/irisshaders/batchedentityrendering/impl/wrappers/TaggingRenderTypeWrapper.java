@@ -4,36 +4,36 @@ import net.irisshaders.batchedentityrendering.impl.BlendingStateHolder;
 import net.irisshaders.batchedentityrendering.impl.TransparencyType;
 import net.irisshaders.batchedentityrendering.impl.WrappableRenderType;
 import net.irisshaders.batchedentityrendering.mixin.RenderTypeAccessor;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.render.RenderLayer;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
 import java.util.Optional;
 
-public class TaggingRenderTypeWrapper extends RenderType implements WrappableRenderType, BlendingStateHolder {
+public class TaggingRenderTypeWrapper extends RenderLayer implements WrappableRenderType, BlendingStateHolder {
 	private final int tag;
-	private final RenderType wrapped;
+	private final RenderLayer wrapped;
 
-	public TaggingRenderTypeWrapper(String name, RenderType wrapped, int tag) {
-		super(name, wrapped.format(), wrapped.mode(), wrapped.bufferSize(),
-			wrapped.affectsCrumbling(), shouldSortOnUpload(wrapped), wrapped::setupRenderState, wrapped::clearRenderState);
+	public TaggingRenderTypeWrapper(String name, RenderLayer wrapped, int tag) {
+		super(name, wrapped.getVertexFormat(), wrapped.getDrawMode(), wrapped.getExpectedBufferSize(),
+			wrapped.hasCrumbling(), shouldSortOnUpload(wrapped), wrapped::startDrawing, wrapped::endDrawing);
 
 		this.tag = tag;
 		this.wrapped = wrapped;
 	}
 
-	private static boolean shouldSortOnUpload(RenderType type) {
+	private static boolean shouldSortOnUpload(RenderLayer type) {
 		return ((RenderTypeAccessor) type).shouldSortOnUpload();
 	}
 
 	@Override
-	public RenderType unwrap() {
+	public RenderLayer unwrap() {
 		return this.wrapped;
 	}
 
 	@Override
-	public Optional<RenderType> outline() {
-		return this.wrapped.outline();
+	public Optional<RenderLayer> getAffectedOutline() {
+		return this.wrapped.getAffectedOutline();
 	}
 
 	@Override

@@ -1,17 +1,16 @@
 package net.irisshaders.batchedentityrendering.impl;
 
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import me.jellysquid.mods.sodium.client.render.vertex.buffer.ExtendedBufferBuilder;
 import me.jellysquid.mods.sodium.client.render.vertex.buffer.SodiumBufferBuilder;
 import net.irisshaders.batchedentityrendering.impl.ordering.GraphTranslucencyRenderOrderManager;
 import net.irisshaders.batchedentityrendering.impl.ordering.RenderOrderManager;
 import net.irisshaders.iris.layer.WrappingMultiBufferSource;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.util.profiling.ProfilerFiller;
-
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.util.profiler.Profiler;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -21,7 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
-public class FullyBufferedMultiBufferSource extends MultiBufferSource.BufferSource implements MemoryTrackingBuffer, Groupable, WrappingMultiBufferSource {
+public class FullyBufferedMultiBufferSource extends VertexConsumerProvider.Immediate implements MemoryTrackingBuffer, Groupable, WrappingMultiBufferSource {
 	private static final int NUM_BUFFERS = 32;
 
 	private final RenderOrderManager renderOrderManager;
@@ -29,16 +28,16 @@ public class FullyBufferedMultiBufferSource extends MultiBufferSource.BufferSour
 	/**
 	 * An LRU cache mapping RenderType objects to a relevant buffer.
 	 */
-	private final LinkedHashMap<RenderType, Integer> affinities;
+	private final LinkedHashMap<RenderLayer, Integer> affinities;
 	private final BufferSegmentRenderer segmentRenderer;
 	private final UnflushableWrapper unflushableWrapper;
-	private final List<Function<RenderType, RenderType>> wrappingFunctionStack;
-	private final Map<RenderType, List<BufferSegment>> typeToSegment = new HashMap<>();
+	private final List<Function<RenderLayer, RenderLayer>> wrappingFunctionStack;
+	private final Map<RenderLayer, List<BufferSegment>> typeToSegment = new HashMap<>();
 	private int drawCalls;
 	private int renderTypes;
-	private Function<RenderType, RenderType> wrappingFunction = null;
+	private Function<RenderLayer, RenderLayer> wrappingFunction = null;
 	private boolean isReady;
-	private List<RenderType> renderOrder = new ArrayList<>();
+	private List<RenderLayer> renderOrder = new ArrayList<>();
 
 	public FullyBufferedMultiBufferSource() {
 		super(new BufferBuilder(0), Collections.emptyMap());
@@ -60,7 +59,7 @@ public class FullyBufferedMultiBufferSource extends MultiBufferSource.BufferSour
 	}
 
 	@Override
-	public VertexConsumer getBuffer(RenderType renderType) {
+	public VertexConsumer getBuffer(RenderLayer renderType) {
 		removeReady();
 
 		if (wrappingFunction != null) {
@@ -76,8 +75,8 @@ public class FullyBufferedMultiBufferSource extends MultiBufferSource.BufferSour
 			} else {
 				// We remove the element from the map that is used least-frequently.
 				// With how we've configured our LinkedHashMap, that is the first element.
-				Iterator<Map.Entry<RenderType, Integer>> iterator = affinities.entrySet().iterator();
-				Map.Entry<RenderType, Integer> evicted = iterator.next();
+				Iterator<Map.Entry<RenderLayer, Integer>> iterator = affinities.entrySet().iterator();
+				Map.Entry<RenderLayer, Integer> evicted = iterator.next();
 				iterator.remove();
 
 				// The previous type is no longer associated with this buffer ...
@@ -111,7 +110,7 @@ public class FullyBufferedMultiBufferSource extends MultiBufferSource.BufferSour
 	public void readyUp() {
 		isReady = true;
 
-		ProfilerFiller profiler = Minecraft.getInstance().getProfiler();
+		Profiler profiler = MinecraftClient.getInstance().getProfiler();
 
 		profiler.push("collect");
 
@@ -123,7 +122,7 @@ public class FullyBufferedMultiBufferSource extends MultiBufferSource.BufferSour
 			}
 		}
 
-		profiler.popPush("resolve ordering");
+		profiler.swap("resolve ordering");
 
 		renderOrder = renderOrderManager.getRenderOrder();
 
@@ -134,15 +133,15 @@ public class FullyBufferedMultiBufferSource extends MultiBufferSource.BufferSour
 	}
 
 	@Override
-	public void endBatch() {
-		ProfilerFiller profiler = Minecraft.getInstance().getProfiler();
+	public void draw() {
+		Profiler profiler = MinecraftClient.getInstance().getProfiler();
 
 		if (!isReady) readyUp();
 
 		profiler.push("draw buffers");
 
-		for (RenderType type : renderOrder) {
-			type.setupRenderState();
+		for (RenderLayer type : renderOrder) {
+			type.startDrawing();
 
 			renderTypes += 1;
 
@@ -151,10 +150,10 @@ public class FullyBufferedMultiBufferSource extends MultiBufferSource.BufferSour
 				drawCalls += 1;
 			}
 
-			type.clearRenderState();
+			type.endDrawing();
 		}
 
-		profiler.popPush("reset");
+		profiler.swap("reset");
 
 		removeReady();
 
@@ -162,22 +161,22 @@ public class FullyBufferedMultiBufferSource extends MultiBufferSource.BufferSour
 	}
 
 	public void endBatchWithType(TransparencyType transparencyType) {
-		ProfilerFiller profiler = Minecraft.getInstance().getProfiler();
+		Profiler profiler = MinecraftClient.getInstance().getProfiler();
 
 		if (!isReady) readyUp();
 
 		profiler.push("draw buffers");
 
-		List<RenderType> types = new ArrayList<>();
+		List<RenderLayer> types = new ArrayList<>();
 
-		for (RenderType type : renderOrder) {
+		for (RenderLayer type : renderOrder) {
 			if (((BlendingStateHolder) type).getTransparencyType() != transparencyType) {
 				continue;
 			}
 
 			types.add(type);
 
-			type.setupRenderState();
+			type.startDrawing();
 
 			renderTypes += 1;
 
@@ -188,10 +187,10 @@ public class FullyBufferedMultiBufferSource extends MultiBufferSource.BufferSour
 
 			typeToSegment.remove(type);
 
-			type.clearRenderState();
+			type.endDrawing();
 		}
 
-		profiler.popPush("reset type " + transparencyType);
+		profiler.swap("reset type " + transparencyType);
 
 		renderOrder.removeAll(types);
 
@@ -212,11 +211,11 @@ public class FullyBufferedMultiBufferSource extends MultiBufferSource.BufferSour
 	}
 
 	@Override
-	public void endBatch(RenderType type) {
+	public void draw(RenderLayer type) {
 		// Disable explicit flushing
 	}
 
-	public MultiBufferSource.BufferSource getUnflushableWrapper() {
+	public VertexConsumerProvider.Immediate getUnflushableWrapper() {
 		return unflushableWrapper;
 	}
 
@@ -265,7 +264,7 @@ public class FullyBufferedMultiBufferSource extends MultiBufferSource.BufferSour
 	}
 
 	@Override
-	public void pushWrappingFunction(Function<RenderType, RenderType> wrappingFunction) {
+	public void pushWrappingFunction(Function<RenderLayer, RenderLayer> wrappingFunction) {
 		if (this.wrappingFunction != null) {
 			this.wrappingFunctionStack.add(this.wrappingFunction);
 		}
@@ -292,7 +291,7 @@ public class FullyBufferedMultiBufferSource extends MultiBufferSource.BufferSour
 	/**
 	 * A wrapper that prevents callers from explicitly flushing anything.
 	 */
-	private static class UnflushableWrapper extends MultiBufferSource.BufferSource implements Groupable {
+	private static class UnflushableWrapper extends VertexConsumerProvider.Immediate implements Groupable {
 		private final FullyBufferedMultiBufferSource wrapped;
 
 		UnflushableWrapper(FullyBufferedMultiBufferSource wrapped) {
@@ -302,17 +301,17 @@ public class FullyBufferedMultiBufferSource extends MultiBufferSource.BufferSour
 		}
 
 		@Override
-		public VertexConsumer getBuffer(RenderType renderType) {
+		public VertexConsumer getBuffer(RenderLayer renderType) {
 			return wrapped.getBuffer(renderType);
 		}
 
 		@Override
-		public void endBatch() {
+		public void draw() {
 			// Disable explicit flushing
 		}
 
 		@Override
-		public void endBatch(RenderType type) {
+		public void draw(RenderLayer type) {
 			// Disable explicit flushing
 		}
 

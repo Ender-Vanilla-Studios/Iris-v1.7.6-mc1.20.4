@@ -3,18 +3,17 @@ package net.irisshaders.iris.gui.option;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.pathways.colorspace.ColorSpace;
 import net.irisshaders.iris.pipeline.WorldRenderingPipeline;
-import net.minecraft.client.OptionInstance;
-import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.network.chat.Component;
-
+import net.minecraft.client.gui.tooltip.Tooltip;
+import net.minecraft.client.option.SimpleOption;
+import net.minecraft.text.Text;
 import java.io.IOException;
 
 public class IrisVideoSettings {
-	private static final Tooltip DISABLED_TOOLTIP = Tooltip.create(Component.translatable("options.iris.shadowDistance.disabled"));
-	private static final Tooltip ENABLED_TOOLTIP = Tooltip.create(Component.translatable("options.iris.shadowDistance.enabled"));
+	private static final Tooltip DISABLED_TOOLTIP = Tooltip.of(Text.translatable("options.iris.shadowDistance.disabled"));
+	private static final Tooltip ENABLED_TOOLTIP = Tooltip.of(Text.translatable("options.iris.shadowDistance.enabled"));
 	public static int shadowDistance = 32;
 	public static ColorSpace colorSpace = ColorSpace.SRGB;
-	public static final OptionInstance<Integer> RENDER_DISTANCE = new ShadowDistanceOption<>("options.iris.shadowDistance",
+	public static final SimpleOption<Integer> RENDER_DISTANCE = new ShadowDistanceOption<>("options.iris.shadowDistance",
 		mc -> {
 			WorldRenderingPipeline pipeline = Iris.getPipelineManager().getPipelineNullable();
 
@@ -40,14 +39,14 @@ public class IrisVideoSettings {
 			}
 
 			if (d <= 0.0) {
-				return Component.translatable("options.generic_value", Component.translatable("options.iris.shadowDistance"), "0 (disabled)");
+				return Text.translatable("options.generic_value", Text.translatable("options.iris.shadowDistance"), "0 (disabled)");
 			} else {
-				return Component.translatable("options.generic_value",
-					Component.translatable("options.iris.shadowDistance"),
-					Component.translatable("options.chunks", d));
+				return Text.translatable("options.generic_value",
+					Text.translatable("options.iris.shadowDistance"),
+					Text.translatable("options.chunks", d));
 			}
 		},
-		new OptionInstance.IntRange(0, 32),
+		new SimpleOption.ValidatingIntSliderCallbacks(0, 32),
 		getOverriddenShadowDistance(shadowDistance),
 		integer -> {
 			shadowDistance = integer;

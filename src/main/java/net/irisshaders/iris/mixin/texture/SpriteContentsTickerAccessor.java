@@ -1,11 +1,11 @@
 package net.irisshaders.iris.mixin.texture;
 
-import net.minecraft.client.renderer.texture.SpriteContents;
-import net.minecraft.client.renderer.texture.SpriteContents.AnimatedTexture;
+import net.minecraft.client.texture.SpriteContents;
+import net.minecraft.client.texture.SpriteContents.Animation;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(SpriteContents.Ticker.class)
+@Mixin(SpriteContents.AnimatorImpl.class)
 public interface SpriteContentsTickerAccessor {
 	@Accessor("frame")
 	int getFrame();
@@ -13,12 +13,12 @@ public interface SpriteContentsTickerAccessor {
 	@Accessor("frame")
 	void setFrame(int frame);
 
-	@Accessor("subFrame")
+	@Accessor("currentTime")
 	int getSubFrame();
 
-	@Accessor("subFrame")
+	@Accessor("currentTime")
 	void setSubFrame(int subFrame);
 
-	@Accessor("animationInfo")
-	AnimatedTexture getAnimationInfo();
+	@Accessor("animation")
+	Animation getAnimationInfo();
 }

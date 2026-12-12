@@ -1,17 +1,17 @@
 package net.irisshaders.iris.mixin.texture;
 
-import net.minecraft.client.renderer.texture.SpriteContents;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
 import java.util.List;
+import net.minecraft.client.texture.SpriteContents;
 
-@Mixin(SpriteContents.AnimatedTexture.class)
+@Mixin(SpriteContents.Animation.class)
 public interface SpriteContentsAnimatedTextureAccessor {
 	@Accessor("frames")
-	List<SpriteContents.FrameInfo> getFrames();
+	List<SpriteContents.AnimationFrame> getFrames();
 
-	@Invoker("uploadFrame")
+	@Invoker("upload")
 	void invokeUploadFrame(int x, int y, int frameIndex);
 }

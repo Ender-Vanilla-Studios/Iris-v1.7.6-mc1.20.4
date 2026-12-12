@@ -2,7 +2,7 @@ package net.irisshaders.iris.mixin;
 
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.gui.option.IrisVideoSettings;
-import net.minecraft.client.gui.components.DebugScreenOverlay;
+import net.minecraft.client.gui.hud.DebugHud;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -16,7 +16,7 @@ import java.text.StringCharacterIterator;
 import java.util.List;
 import java.util.Objects;
 
-@Mixin(DebugScreenOverlay.class)
+@Mixin(DebugHud.class)
 public abstract class MixinDebugScreenOverlay {
 	@Unique
 	private static final List<BufferPoolMXBean> iris$pools = ManagementFactory.getPlatformMXBeans(BufferPoolMXBean.class);
@@ -60,7 +60,7 @@ public abstract class MixinDebugScreenOverlay {
 		return ManagementFactory.getMemoryMXBean().getNonHeapMemoryUsage().getUsed();
 	}
 
-	@Inject(method = "getSystemInformation", at = @At("RETURN"))
+	@Inject(method = "getRightText", at = @At("RETURN"))
 	private void iris$appendShaderPackText(CallbackInfoReturnable<List<String>> cir) {
 		List<String> messages = cir.getReturnValue();
 
@@ -85,7 +85,7 @@ public abstract class MixinDebugScreenOverlay {
 		//}
 	}
 
-	@Inject(method = "getGameInformation", at = @At("RETURN"))
+	@Inject(method = "getLeftText", at = @At("RETURN"))
 	private void iris$appendShadowDebugText(CallbackInfoReturnable<List<String>> cir) {
 		List<String> messages = cir.getReturnValue();
 

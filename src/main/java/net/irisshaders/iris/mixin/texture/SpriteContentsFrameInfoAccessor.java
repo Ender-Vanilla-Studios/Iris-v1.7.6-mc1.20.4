@@ -1,10 +1,10 @@
 package net.irisshaders.iris.mixin.texture;
 
-import net.minecraft.client.renderer.texture.SpriteContents;
+import net.minecraft.client.texture.SpriteContents;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(SpriteContents.FrameInfo.class)
+@Mixin(SpriteContents.AnimationFrame.class)
 public interface SpriteContentsFrameInfoAccessor {
 	@Accessor("index")
 	int getIndex();

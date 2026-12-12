@@ -1,9 +1,9 @@
 package net.irisshaders.iris.helpers;
 
 import net.irisshaders.iris.gl.shader.ShaderCompileException;
-import net.minecraft.server.ChainedJsonException;
+import net.minecraft.util.InvalidHierarchicalFileException;
 
-public class FakeChainedJsonException extends ChainedJsonException {
+public class FakeChainedJsonException extends InvalidHierarchicalFileException {
 	private final ShaderCompileException trueException;
 
 	public FakeChainedJsonException(ShaderCompileException e) {

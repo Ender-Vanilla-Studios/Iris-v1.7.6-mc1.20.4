@@ -1,15 +1,14 @@
 package net.irisshaders.iris.targets.backed;
 
-import com.mojang.blaze3d.platform.NativeImage;
 import net.irisshaders.iris.gl.texture.TextureAccess;
 import net.irisshaders.iris.gl.texture.TextureType;
-import net.minecraft.client.renderer.texture.DynamicTexture;
-
+import net.minecraft.client.texture.NativeImage;
+import net.minecraft.client.texture.NativeImageBackedTexture;
 import java.util.Objects;
 import java.util.Random;
 import java.util.function.IntSupplier;
 
-public class NativeImageBackedNoiseTexture extends DynamicTexture implements TextureAccess {
+public class NativeImageBackedNoiseTexture extends NativeImageBackedTexture implements TextureAccess {
 	public NativeImageBackedNoiseTexture(int size) {
 		super(create(size));
 	}
@@ -22,7 +21,7 @@ public class NativeImageBackedNoiseTexture extends DynamicTexture implements Tex
 			for (int y = 0; y < size; y++) {
 				int color = random.nextInt() | (255 << 24);
 
-				image.setPixelRGBA(x, y, color);
+				image.setColor(x, y, color);
 			}
 		}
 
@@ -31,9 +30,9 @@ public class NativeImageBackedNoiseTexture extends DynamicTexture implements Tex
 
 	@Override
 	public void upload() {
-		NativeImage image = Objects.requireNonNull(getPixels());
+		NativeImage image = Objects.requireNonNull(getImage());
 
-		bind();
+		bindTexture();
 		image.upload(0, 0, 0, 0, 0, image.getWidth(), image.getHeight(), true, false, false, false);
 	}
 
@@ -44,6 +43,6 @@ public class NativeImageBackedNoiseTexture extends DynamicTexture implements Tex
 
 	@Override
 	public IntSupplier getTextureId() {
-		return this::getId;
+		return this::getGlId;
 	}
 }

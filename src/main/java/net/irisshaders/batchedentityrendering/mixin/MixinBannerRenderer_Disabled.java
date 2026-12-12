@@ -1,15 +1,15 @@
 package net.irisshaders.batchedentityrendering.mixin;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.datafixers.util.Pair;
 import net.irisshaders.batchedentityrendering.impl.Groupable;
 import net.irisshaders.batchedentityrendering.impl.wrappers.TaggingRenderTypeWrapper;
-import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.blockentity.BannerRenderer;
-import net.minecraft.client.resources.model.Material;
-import net.minecraft.world.item.DyeColor;
-import net.minecraft.world.level.block.entity.BannerPattern;
+import net.minecraft.block.entity.BannerPattern;
+import net.minecraft.client.model.ModelPart;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.block.entity.BannerBlockEntityRenderer;
+import net.minecraft.client.util.SpriteIdentifier;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.DyeColor;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -23,7 +23,7 @@ import java.util.List;
  * This Mixin groups banner patterns separately, to not batch the wrong patterns.
  * It has been disabled for now, as the behavior seems to not be required. (IMS, September 2, 2022)
  */
-@Mixin(BannerRenderer.class)
+@Mixin(BannerBlockEntityRenderer.class)
 public class MixinBannerRenderer_Disabled {
 	private static final String RENDER_PATTERNS =
 		"Lnet/minecraft/client/renderer/blockentity/BannerRenderer;renderPatterns(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IILnet/minecraft/client/model/geom/ModelPart;Lnet/minecraft/client/resources/model/Material;ZLjava/util/List;Z)V";
@@ -37,7 +37,7 @@ public class MixinBannerRenderer_Disabled {
 	private static int index;
 
 	@ModifyVariable(method = RENDER_PATTERNS, at = @At("HEAD"), argsOnly = true)
-	private static MultiBufferSource iris$wrapBufferSource(MultiBufferSource multiBufferSource) {
+	private static VertexConsumerProvider iris$wrapBufferSource(VertexConsumerProvider multiBufferSource) {
 		if (multiBufferSource instanceof Groupable groupable) {
 			boolean started = groupable.maybeStartGroup();
 
@@ -54,7 +54,7 @@ public class MixinBannerRenderer_Disabled {
 	}
 
 	@Inject(method = RENDER_PATTERNS, at = @At("RETURN"))
-	private static void iris$endRenderingCanvas(PoseStack poseStack, MultiBufferSource multiBufferSource, int i, int j, ModelPart modelPart, Material material, boolean bl, List<Pair<BannerPattern, DyeColor>> list, boolean bl2, CallbackInfo ci) {
+	private static void iris$endRenderingCanvas(MatrixStack poseStack, VertexConsumerProvider multiBufferSource, int i, int j, ModelPart modelPart, SpriteIdentifier material, boolean bl, List<Pair<BannerPattern, DyeColor>> list, boolean bl2, CallbackInfo ci) {
 		if (groupableToEnd != null) {
 			groupableToEnd.endGroup();
 			groupableToEnd = null;

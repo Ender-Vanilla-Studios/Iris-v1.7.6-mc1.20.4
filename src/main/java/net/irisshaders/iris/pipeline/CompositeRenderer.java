@@ -44,7 +44,7 @@ import net.irisshaders.iris.targets.RenderTargets;
 import net.irisshaders.iris.uniforms.CommonUniforms;
 import net.irisshaders.iris.uniforms.FrameUpdateNotifier;
 import net.irisshaders.iris.uniforms.custom.CustomUniforms;
-import net.minecraft.client.Minecraft;
+import net.minecraft.client.MinecraftClient;
 import org.lwjgl.opengl.GL15C;
 import org.lwjgl.opengl.GL20C;
 import org.lwjgl.opengl.GL30C;
@@ -229,7 +229,7 @@ public class CompositeRenderer {
 		RenderSystem.disableBlend();
 
 		FullScreenQuadRenderer.INSTANCE.begin();
-		com.mojang.blaze3d.pipeline.RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
+		net.minecraft.client.gl.Framebuffer main = MinecraftClient.getInstance().getFramebuffer();
 
 		for (Pass renderPass : passes) {
 			boolean ranCompute = false;
@@ -238,7 +238,7 @@ public class CompositeRenderer {
 					ranCompute = true;
 					computeProgram.use();
 					this.customUniforms.push(computeProgram);
-					computeProgram.dispatch(main.width, main.height);
+					computeProgram.dispatch(main.textureWidth, main.textureHeight);
 				}
 			}
 
@@ -286,7 +286,7 @@ public class CompositeRenderer {
 
 		// Make sure to reset the viewport to how it was before... Otherwise weird issues could occur.
 		// Also bind the "main" framebuffer if it isn't already bound.
-		Minecraft.getInstance().getMainRenderTarget().bindWrite(true);
+		MinecraftClient.getInstance().getFramebuffer().beginWrite(true);
 		ProgramUniforms.clearActiveUniforms();
 		ProgramSamplers.clearActiveSamplers();
 		GlStateManager._glUseProgram(0);
@@ -295,7 +295,7 @@ public class CompositeRenderer {
 		for (int i = 0; i < SamplerLimits.get().getMaxTextureUnits(); i++) {
 			// Unbind all textures that we may have used.
 			// NB: This is necessary for shader pack reloading to work propely
-			if (GlStateManagerAccessor.getTEXTURES()[i].binding != 0) {
+			if (GlStateManagerAccessor.getTEXTURES()[i].boundTexture != 0) {
 				RenderSystem.activeTexture(GL15C.GL_TEXTURE0 + i);
 				RenderSystem.bindTexture(0);
 			}

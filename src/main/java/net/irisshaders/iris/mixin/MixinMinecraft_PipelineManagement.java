@@ -3,22 +3,22 @@ package net.irisshaders.iris.mixin;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.irisshaders.iris.Iris;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.world.ClientWorld;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(Minecraft.class)
+@Mixin(MinecraftClient.class)
 @Environment(EnvType.CLIENT)
 public class MixinMinecraft_PipelineManagement {
 	/**
 	 * Should run before the Minecraft.level field is updated after disconnecting from a server or leaving a singleplayer world
 	 */
-	@Inject(method = "clearLevel(Lnet/minecraft/client/gui/screens/Screen;)V", at = @At("HEAD"))
+	@Inject(method = "disconnect(Lnet/minecraft/client/gui/screen/Screen;)V", at = @At("HEAD"))
 	public void iris$trackLastDimensionOnLeave(Screen arg, CallbackInfo ci) {
 		Iris.lastDimension = Iris.getCurrentDimension();
 	}
@@ -27,8 +27,8 @@ public class MixinMinecraft_PipelineManagement {
 	 * Should run before the Minecraft.level field is updated after receiving a login or respawn packet
 	 * NB: Not on leave, another inject is used for that
 	 */
-	@Inject(method = "setLevel", at = @At("HEAD"))
-	private void iris$trackLastDimensionOnLevelChange(@Nullable ClientLevel level, CallbackInfo ci) {
+	@Inject(method = "joinWorld", at = @At("HEAD"))
+	private void iris$trackLastDimensionOnLevelChange(@Nullable ClientWorld level, CallbackInfo ci) {
 		Iris.lastDimension = Iris.getCurrentDimension();
 	}
 
@@ -46,8 +46,8 @@ public class MixinMinecraft_PipelineManagement {
 	 * <p>
 	 * See: <a href="https://github.com/IrisShaders/Iris/issues/1330">Issue 1330</a>
 	 */
-	@Inject(method = "updateLevelInEngines", at = @At("HEAD"))
-	private void iris$resetPipeline(@Nullable ClientLevel level, CallbackInfo ci) {
+	@Inject(method = "setWorld", at = @At("HEAD"))
+	private void iris$resetPipeline(@Nullable ClientWorld level, CallbackInfo ci) {
 		if (Iris.getCurrentDimension() != Iris.lastDimension) {
 			Iris.logger.info("Reloading pipeline on dimension change: " + Iris.lastDimension + " => " + Iris.getCurrentDimension());
 			// Destroy pipelines when changing dimensions.

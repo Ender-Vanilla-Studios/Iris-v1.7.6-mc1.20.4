@@ -1,11 +1,6 @@
 package net.irisshaders.iris.pipeline.programs;
 
-import com.mojang.blaze3d.preprocessor.GlslPreprocessor;
-import com.mojang.blaze3d.shaders.Program;
-import com.mojang.blaze3d.shaders.ProgramManager;
-import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.gl.GLDebug;
 import net.irisshaders.iris.gl.IrisRenderSystem;
@@ -27,10 +22,15 @@ import net.irisshaders.iris.samplers.IrisSamplers;
 import net.irisshaders.iris.uniforms.CapturedRenderingState;
 import net.irisshaders.iris.uniforms.custom.CustomUniforms;
 import net.irisshaders.iris.vertices.ImmediateState;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.resources.ResourceProvider;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.GlImportProcessor;
+import net.minecraft.client.gl.GlProgramManager;
+import net.minecraft.client.gl.GlUniform;
+import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.gl.ShaderStage;
+import net.minecraft.client.render.VertexFormat;
+import net.minecraft.resource.ResourceFactory;
+import net.minecraft.util.Identifier;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -43,7 +43,7 @@ import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
-public class ExtendedShader extends ShaderInstance implements ShaderInstanceInterface {
+public class ExtendedShader extends ShaderProgram implements ShaderInstanceInterface {
 	private static final Matrix4f identity;
 	private static ExtendedShader lastApplied;
 
@@ -55,9 +55,9 @@ public class ExtendedShader extends ShaderInstance implements ShaderInstanceInte
 	private final boolean intensitySwizzle;
 	private final List<BufferBlendOverride> bufferBlendOverrides;
 	private final boolean hasOverrides;
-	private final Uniform modelViewInverse;
-	private final Uniform projectionInverse;
-	private final Uniform normalMatrix;
+	private final GlUniform modelViewInverse;
+	private final GlUniform projectionInverse;
+	private final GlUniform normalMatrix;
 	private final CustomUniforms customUniforms;
 	private final IrisRenderingPipeline parent;
 	private final ProgramUniforms uniforms;
@@ -72,19 +72,19 @@ public class ExtendedShader extends ShaderInstance implements ShaderInstanceInte
 	Matrix3f tempMatrix3f = new Matrix3f();
 	float[] tempFloats = new float[16];
 	float[] tempFloats2 = new float[9];
-	private Program geometry, tessControl, tessEval;
+	private ShaderStage geometry, tessControl, tessEval;
 
-	public ExtendedShader(ResourceProvider resourceFactory, String string, VertexFormat vertexFormat, boolean usesTessellation,
+	public ExtendedShader(ResourceFactory resourceFactory, String string, VertexFormat vertexFormat, boolean usesTessellation,
 						  GlFramebuffer writingToBeforeTranslucent, GlFramebuffer writingToAfterTranslucent,
 						  BlendModeOverride blendModeOverride, AlphaTest alphaTest,
 						  Consumer<DynamicLocationalUniformHolder> uniformCreator, BiConsumer<SamplerHolder, ImageHolder> samplerCreator, boolean isIntensity,
 						  IrisRenderingPipeline parent, @Nullable List<BufferBlendOverride> bufferBlendOverrides, CustomUniforms customUniforms) throws IOException {
 		super(resourceFactory, string, vertexFormat);
 
-		GLDebug.nameObject(KHRDebug.GL_SHADER, this.getVertexProgram().getId(), string + "_vertex.vsh");
-		GLDebug.nameObject(KHRDebug.GL_SHADER, this.getFragmentProgram().getId(), string + "_fragment.fsh");
+		GLDebug.nameObject(KHRDebug.GL_SHADER, this.getVertexShader().getGlRef(), string + "_vertex.vsh");
+		GLDebug.nameObject(KHRDebug.GL_SHADER, this.getFragmentShader().getGlRef(), string + "_fragment.fsh");
 
-		int programId = this.getId();
+		int programId = this.getGlRef();
 
 		GLDebug.nameObject(KHRDebug.GL_PROGRAM, programId, string);
 
@@ -120,7 +120,7 @@ public class ExtendedShader extends ShaderInstance implements ShaderInstanceInte
 	}
 
 	@Override
-	public void clear() {
+	public void unbind() {
 		ProgramUniforms.clearActiveUniforms();
 		ProgramSamplers.clearActiveSamplers();
 		lastApplied = null;
@@ -129,16 +129,16 @@ public class ExtendedShader extends ShaderInstance implements ShaderInstanceInte
 			BlendModeOverride.restore();
 		}
 
-		Minecraft.getInstance().getMainRenderTarget().bindWrite(false);
+		MinecraftClient.getInstance().getFramebuffer().beginWrite(false);
 	}
 
 	@Override
-	public void apply() {
+	public void bind() {
 		CapturedRenderingState.INSTANCE.setCurrentAlphaTest(alphaTest);
 
 		if (lastApplied != this) {
 			lastApplied = this;
-			ProgramManager.glUseProgram(this.getId());
+			GlProgramManager.useProgram(this.getGlRef());
 		}
 
 		if (intensitySwizzle) {
@@ -152,9 +152,9 @@ public class ExtendedShader extends ShaderInstance implements ShaderInstanceInte
 
 		ImmediateState.usingTessellation = usesTessellation;
 
-		if (PROJECTION_MATRIX != null) {
+		if (projectionMat != null) {
 			if (projectionInverse != null) {
-				projectionInverse.set(tempMatrix4f.set(PROJECTION_MATRIX.getFloatBuffer()).invert().get(tempFloats));
+				projectionInverse.set(tempMatrix4f.set(projectionMat.getFloatData()).invert().get(tempFloats));
 			}
 		} else {
 			if (projectionInverse != null) {
@@ -162,13 +162,13 @@ public class ExtendedShader extends ShaderInstance implements ShaderInstanceInte
 			}
 		}
 
-		if (MODEL_VIEW_MATRIX != null) {
+		if (modelViewMat != null) {
 			if (modelViewInverse != null) {
-				modelViewInverse.set(tempMatrix4f.set(MODEL_VIEW_MATRIX.getFloatBuffer()).invert().get(tempFloats));
+				modelViewInverse.set(tempMatrix4f.set(modelViewMat.getFloatData()).invert().get(tempFloats));
 			}
 
 			if (normalMatrix != null) {
-				normalMatrix.set(tempMatrix3f.set(tempMatrix4f.set(MODEL_VIEW_MATRIX.getFloatBuffer())).invert().transpose().get(tempFloats2));
+				normalMatrix.set(tempMatrix3f.set(tempMatrix4f.set(modelViewMat.getFloatData())).invert().transpose().get(tempFloats2));
 			}
 		}
 
@@ -176,8 +176,8 @@ public class ExtendedShader extends ShaderInstance implements ShaderInstanceInte
 		uploadIfNotNull(modelViewInverse);
 		uploadIfNotNull(normalMatrix);
 
-		List<Uniform> uniformList = super.uniforms;
-		for (Uniform uniform : uniformList) {
+		List<GlUniform> uniformList = super.uniforms;
+		for (GlUniform uniform : uniformList) {
 			uploadIfNotNull(uniform);
 		}
 
@@ -206,86 +206,86 @@ public class ExtendedShader extends ShaderInstance implements ShaderInstanceInte
 
 	@Nullable
 	@Override
-	public Uniform getUniform(String name) {
+	public GlUniform getUniform(String name) {
 		// Prefix all uniforms with Iris to help avoid conflicts with existing names within the shader.
 		return super.getUniform("iris_" + name);
 	}
 
-	private void uploadIfNotNull(Uniform uniform) {
+	private void uploadIfNotNull(GlUniform uniform) {
 		if (uniform != null) {
 			uniform.upload();
 		}
 	}
 
 	@Override
-	public void attachToProgram() {
-		super.attachToProgram();
+	public void attachReferencedShaders() {
+		super.attachReferencedShaders();
 		if (this.geometry != null) {
-			this.geometry.attachToShader(this);
+			this.geometry.attachTo(this);
 		}
 		if (this.tessControl != null) {
-			this.tessControl.attachToShader(this);
+			this.tessControl.attachTo(this);
 		}
 		if (this.tessEval != null) {
-			this.tessEval.attachToShader(this);
+			this.tessEval.attachTo(this);
 		}
 	}
 
 	@Override
-	public void iris$createExtraShaders(ResourceProvider factory, String name) {
-		factory.getResource(new ResourceLocation("minecraft", name + "_geometry.gsh")).ifPresent(geometry -> {
+	public void iris$createExtraShaders(ResourceFactory factory, String name) {
+		factory.getResource(new Identifier("minecraft", name + "_geometry.gsh")).ifPresent(geometry -> {
 			try {
-				this.geometry = Program.compileShader(IrisProgramTypes.GEOMETRY, name, geometry.open(), geometry.sourcePackId(), new GlslPreprocessor() {
+				this.geometry = ShaderStage.createFromResource(IrisProgramTypes.GEOMETRY, name, geometry.getInputStream(), geometry.getResourcePackName(), new GlImportProcessor() {
 					@Nullable
 					@Override
-					public String applyImport(boolean bl, String string) {
+					public String loadImport(boolean bl, String string) {
 						return null;
 					}
 				});
-				GLDebug.nameObject(KHRDebug.GL_SHADER, this.geometry.getId(), name + "_geometry.gsh");
+				GLDebug.nameObject(KHRDebug.GL_SHADER, this.geometry.getGlRef(), name + "_geometry.gsh");
 			} catch (IOException e) {
 				Iris.logger.error("Failed to create shader program", e);
 			}
 		});
-		factory.getResource(new ResourceLocation("minecraft", name + "_tessControl.tcs")).ifPresent(tessControl -> {
+		factory.getResource(new Identifier("minecraft", name + "_tessControl.tcs")).ifPresent(tessControl -> {
 			try {
-				this.tessControl = Program.compileShader(IrisProgramTypes.TESS_CONTROL, name, tessControl.open(), tessControl.sourcePackId(), new GlslPreprocessor() {
+				this.tessControl = ShaderStage.createFromResource(IrisProgramTypes.TESS_CONTROL, name, tessControl.getInputStream(), tessControl.getResourcePackName(), new GlImportProcessor() {
 					@Nullable
 					@Override
-					public String applyImport(boolean bl, String string) {
+					public String loadImport(boolean bl, String string) {
 						return null;
 					}
 				});
-				GLDebug.nameObject(KHRDebug.GL_SHADER, this.tessControl.getId(), name + "_tessControl.tcs");
+				GLDebug.nameObject(KHRDebug.GL_SHADER, this.tessControl.getGlRef(), name + "_tessControl.tcs");
 			} catch (IOException e) {
 				Iris.logger.error("Failed to create shader program", e);
 			}
 		});
-		factory.getResource(new ResourceLocation("minecraft", name + "_tessEval.tes")).ifPresent(tessEval -> {
+		factory.getResource(new Identifier("minecraft", name + "_tessEval.tes")).ifPresent(tessEval -> {
 			try {
-				this.tessEval = Program.compileShader(IrisProgramTypes.TESS_EVAL, name, tessEval.open(), tessEval.sourcePackId(), new GlslPreprocessor() {
+				this.tessEval = ShaderStage.createFromResource(IrisProgramTypes.TESS_EVAL, name, tessEval.getInputStream(), tessEval.getResourcePackName(), new GlImportProcessor() {
 					@Nullable
 					@Override
-					public String applyImport(boolean bl, String string) {
+					public String loadImport(boolean bl, String string) {
 						return null;
 					}
 				});
-				GLDebug.nameObject(KHRDebug.GL_SHADER, this.tessEval.getId(), name + "_tessEval.tes");
+				GLDebug.nameObject(KHRDebug.GL_SHADER, this.tessEval.getGlRef(), name + "_tessEval.tes");
 			} catch (IOException e) {
 				Iris.logger.error("Failed to create shader program", e);
 			}
 		});
 	}
 
-	public Program getGeometry() {
+	public ShaderStage getGeometry() {
 		return this.geometry;
 	}
 
-	public Program getTessControl() {
+	public ShaderStage getTessControl() {
 		return this.tessControl;
 	}
 
-	public Program getTessEval() {
+	public ShaderStage getTessEval() {
 		return this.tessEval;
 	}
 

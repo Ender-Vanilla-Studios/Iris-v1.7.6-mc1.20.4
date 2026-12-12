@@ -1,7 +1,7 @@
 package net.irisshaders.iris.mixin.integrationtest;
 
 
-import com.mojang.blaze3d.pipeline.RenderTarget;
+import net.minecraft.client.gl.Framebuffer;
 import org.lwjgl.opengl.GL30;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -27,11 +27,11 @@ import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
  * <p>
  * Based on <a href="https://gist.github.com/burgerguy/8233170683ad93eea6aa27ee02a5c4d1">this Gist.</a>
  */
-@Mixin(RenderTarget.class)
+@Mixin(Framebuffer.class)
 public class MixinRenderTarget_StencilBufferTest {
 	private static final boolean STENCIL = true;
 
-	@ModifyArgs(method = "createBuffers",
+	@ModifyArgs(method = "initFbo",
 		at = @At(value = "INVOKE",
 			target = "Lcom/mojang/blaze3d/platform/GlStateManager;_texImage2D(IIIIIIIILjava/nio/IntBuffer;)V",
 			ordinal = 0))
@@ -49,9 +49,9 @@ public class MixinRenderTarget_StencilBufferTest {
 		}
 	}
 
-	@ModifyArgs(method = "createBuffers",
+	@ModifyArgs(method = "initFbo",
 		at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/GlStateManager;_glFramebufferTexture2D(IIIII)V"),
-		slice = @Slice(from = @At(value = "FIELD", target = "Lcom/mojang/blaze3d/pipeline/RenderTarget;useDepth:Z", ordinal = 1)))
+		slice = @Slice(from = @At(value = "FIELD", target = "Lnet/minecraft/client/gl/Framebuffer;method_22600:Z", ordinal = 1)))
 	public void init2(Args args) {
 		if (STENCIL) {
 			// attachment

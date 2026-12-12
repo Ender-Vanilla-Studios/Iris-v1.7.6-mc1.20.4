@@ -1,7 +1,7 @@
 package net.irisshaders.iris.shadows;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.math.RotationAxis;
 import org.joml.Matrix4f;
 
 public class ShadowMatrices {
@@ -28,7 +28,7 @@ public class ShadowMatrices {
 		);
 	}
 
-	public static void createBaselineModelViewMatrix(PoseStack target, float shadowAngle, float sunPathRotation) {
+	public static void createBaselineModelViewMatrix(MatrixStack target, float shadowAngle, float sunPathRotation) {
 		float skyAngle;
 
 		if (shadowAngle < 0.25f) {
@@ -37,15 +37,15 @@ public class ShadowMatrices {
 			skyAngle = shadowAngle - 0.25f;
 		}
 
-		target.last().normal().identity();
-		target.last().pose().identity();
+		target.peek().getNormalMatrix().identity();
+		target.peek().getPositionMatrix().identity();
 
-		target.mulPose(Axis.XP.rotationDegrees(90.0F));
-		target.mulPose(Axis.ZP.rotationDegrees(skyAngle * -360.0f));
-		target.mulPose(Axis.XP.rotationDegrees(sunPathRotation));
+		target.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90.0F));
+		target.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(skyAngle * -360.0f));
+		target.multiply(RotationAxis.POSITIVE_X.rotationDegrees(sunPathRotation));
 	}
 
-	public static void snapModelViewToGrid(PoseStack target, float shadowIntervalSize, double cameraX, double cameraY, double cameraZ) {
+	public static void snapModelViewToGrid(MatrixStack target, float shadowIntervalSize, double cameraX, double cameraY, double cameraZ) {
 		if (Math.abs(shadowIntervalSize) == 0.0F) {
 			// Avoid a division by zero - semantically, this just means that the snapping does not take place,
 			// if the shadow interval (size of each grid "cell") is zero.
@@ -73,10 +73,10 @@ public class ShadowMatrices {
 		offsetY -= halfIntervalSize;
 		offsetZ -= halfIntervalSize;
 
-		target.last().pose().translate(offsetX, offsetY, offsetZ);
+		target.peek().getPositionMatrix().translate(offsetX, offsetY, offsetZ);
 	}
 
-	public static void createModelViewMatrix(PoseStack target, float shadowAngle, float shadowIntervalSize,
+	public static void createModelViewMatrix(MatrixStack target, float shadowAngle, float shadowIntervalSize,
 											 float sunPathRotation, double cameraX, double cameraY, double cameraZ) {
 		createBaselineModelViewMatrix(target, shadowAngle, sunPathRotation);
 		snapModelViewToGrid(target, shadowIntervalSize, cameraX, cameraY, cameraZ);
@@ -138,7 +138,7 @@ public class ShadowMatrices {
 				1
 			);
 
-			PoseStack modelView = new PoseStack();
+			MatrixStack modelView = new MatrixStack();
 
 			// NB: At dawn, the shadow angle is NOT zero.
 			// When DayTime=0, skyAngle = 282 degrees.
@@ -146,7 +146,7 @@ public class ShadowMatrices {
 			createModelViewMatrix(modelView, 0.03451777f, 2.0f,
 				0.0f, 0.646045982837677f, 82.53274536132812f, -514.0264282226562f);
 
-			test("model view at dawn", expectedModelViewAtDawn, modelView.last().pose());
+			test("model view at dawn", expectedModelViewAtDawn, modelView.peek().getPositionMatrix());
 		}
 
 		private static void test(String name, Matrix4f expected, Matrix4f created) {

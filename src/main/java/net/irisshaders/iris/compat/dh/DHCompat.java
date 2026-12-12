@@ -5,7 +5,7 @@ import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.gl.shader.ShaderCompileException;
 import net.irisshaders.iris.pipeline.IrisRenderingPipeline;
 import net.irisshaders.iris.uniforms.CapturedRenderingState;
-import net.minecraft.client.Minecraft;
+import net.minecraft.client.MinecraftClient;
 import org.joml.Matrix4f;
 
 import java.lang.invoke.MethodHandle;
@@ -111,7 +111,7 @@ public class DHCompat {
 	}
 
 	public static int getRenderDistance() {
-		if (!dhPresent) return Minecraft.getInstance().options.getEffectiveRenderDistance();
+		if (!dhPresent) return MinecraftClient.getInstance().options.getClampedViewDistance();
 
 		try {
 			return (int) getRenderDistance.invoke();

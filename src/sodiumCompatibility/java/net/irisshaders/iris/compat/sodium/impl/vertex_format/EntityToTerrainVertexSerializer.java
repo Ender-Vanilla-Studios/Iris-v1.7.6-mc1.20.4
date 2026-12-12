@@ -39,7 +39,7 @@ public class EntityToTerrainVertexSerializer implements VertexSerializer {
 				MemoryUtil.memPutInt(dst + 48, 0);
 
 				src += ModelVertex.STRIDE;
-				dst += IrisVertexFormats.TERRAIN.getVertexSize();
+				dst += IrisVertexFormats.TERRAIN.getVertexSizeByte();
 			}
 		}
 	}

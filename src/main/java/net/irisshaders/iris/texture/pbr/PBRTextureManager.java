@@ -11,10 +11,10 @@ import net.irisshaders.iris.texture.TextureTracker;
 import net.irisshaders.iris.texture.pbr.loader.PBRTextureLoader;
 import net.irisshaders.iris.texture.pbr.loader.PBRTextureLoader.PBRTextureConsumer;
 import net.irisshaders.iris.texture.pbr.loader.PBRTextureLoaderRegistry;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.AbstractTexture;
-import net.minecraft.client.renderer.texture.Dumpable;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.texture.AbstractTexture;
+import net.minecraft.client.texture.DynamicTexture;
+import net.minecraft.util.Identifier;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;
@@ -53,9 +53,9 @@ public class PBRTextureManager {
 	private PBRTextureManager() {
 	}
 
-	private static void dumpTexture(Dumpable dumpable, ResourceLocation id, Path path) {
+	private static void dumpTexture(DynamicTexture dumpable, Identifier id, Path path) {
 		try {
-			dumpable.dumpContents(id, path);
+			dumpable.save(id, path);
 		} catch (IOException e) {
 			Iris.logger.error("Failed to dump texture {}", id, e);
 		}
@@ -67,7 +67,7 @@ public class PBRTextureManager {
 		} catch (Exception e) {
 			//
 		}
-		texture.releaseId();
+		texture.clearGlId();
 	}
 
 	public static void notifyPBRTexturesChanged() {
@@ -109,10 +109,10 @@ public class PBRTextureManager {
 			Class<? extends AbstractTexture> clazz = texture.getClass();
 			PBRTextureLoader loader = PBRTextureLoaderRegistry.INSTANCE.getLoader(clazz);
 			if (loader != null) {
-				int previousTextureBinding = GlStateManagerAccessor.getTEXTURES()[GlStateManagerAccessor.getActiveTexture()].binding;
+				int previousTextureBinding = GlStateManagerAccessor.getTEXTURES()[GlStateManagerAccessor.getActiveTexture()].boundTexture;
 				consumer.clear();
 				try {
-					loader.load(texture, Minecraft.getInstance().getResourceManager(), consumer);
+					loader.load(texture, MinecraftClient.getInstance().getResourceManager(), consumer);
 					return consumer.toHolder();
 				} catch (Exception e) {
 					Iris.logger.debug("Failed to load PBR textures for texture " + id, e);

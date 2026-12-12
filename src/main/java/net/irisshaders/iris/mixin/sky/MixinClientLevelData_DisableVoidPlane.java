@@ -1,8 +1,8 @@
 package net.irisshaders.iris.mixin.sky;
 
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.world.level.material.FogType;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.CameraSubmersionType;
+import net.minecraft.client.world.ClientWorld;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -16,13 +16,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * takes a far more conservative approach and only disables specific parts of sky rendering in high-fog
  * situations.
  */
-@Mixin(ClientLevel.ClientLevelData.class)
+@Mixin(ClientWorld.Properties.class)
 public class MixinClientLevelData_DisableVoidPlane {
-	@Inject(method = "getHorizonHeight", at = @At("HEAD"), cancellable = true)
+	@Inject(method = "getSkyDarknessHeight", at = @At("HEAD"), cancellable = true)
 	private void iris$getHorizonHeight(CallbackInfoReturnable<Double> cir) {
-		FogType fogType = Minecraft.getInstance().gameRenderer.getMainCamera().getFluidInCamera();
+		CameraSubmersionType fogType = MinecraftClient.getInstance().gameRenderer.getCamera().getSubmersionType();
 
-		if (fogType != FogType.NONE) {
+		if (fogType != CameraSubmersionType.NONE) {
 			cir.setReturnValue(Double.NEGATIVE_INFINITY);
 		}
 	}

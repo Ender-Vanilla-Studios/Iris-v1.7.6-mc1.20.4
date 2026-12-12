@@ -1,7 +1,7 @@
 package net.irisshaders.iris.texture.pbr.loader;
 
-import net.minecraft.client.renderer.texture.AbstractTexture;
-import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.client.texture.AbstractTexture;
+import net.minecraft.resource.ResourceManager;
 import org.jetbrains.annotations.NotNull;
 
 public interface PBRTextureLoader<T extends AbstractTexture> {

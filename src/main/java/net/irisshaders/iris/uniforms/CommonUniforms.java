@@ -20,20 +20,20 @@ import net.irisshaders.iris.texture.TextureInfoCache.TextureInfo;
 import net.irisshaders.iris.texture.TextureTracker;
 import net.irisshaders.iris.uniforms.transforms.SmoothedFloat;
 import net.irisshaders.iris.uniforms.transforms.SmoothedVec2f;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.texture.AbstractTexture;
-import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.HumanoidArm;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.LightLayer;
-import net.minecraft.world.level.material.FogType;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.render.CameraSubmersionType;
+import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.texture.AbstractTexture;
+import net.minecraft.client.texture.SpriteAtlasTexture;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.util.Arm;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.LightType;
 import org.joml.Math;
 import org.joml.Vector2f;
 import org.joml.Vector2i;
@@ -46,7 +46,7 @@ import static net.irisshaders.iris.gl.uniform.UniformUpdateFrequency.PER_FRAME;
 import static net.irisshaders.iris.gl.uniform.UniformUpdateFrequency.PER_TICK;
 
 public final class CommonUniforms {
-	private static final Minecraft client = Minecraft.getInstance();
+	private static final MinecraftClient client = MinecraftClient.getInstance();
 	private static final Vector2i ZERO_VECTOR_2i = new Vector2i();
 	private static final Vector4i ZERO_VECTOR_4i = new Vector4i(0, 0, 0, 0);
 	private static final Vector3d ZERO_VECTOR_3d = new Vector3d();
@@ -78,7 +78,7 @@ public final class CommonUniforms {
 			int glId = RenderSystem.getShaderTexture(0);
 
 			AbstractTexture texture = TextureTracker.INSTANCE.getTexture(glId);
-			if (texture instanceof TextureAtlas atlas) {
+			if (texture instanceof SpriteAtlasTexture atlas) {
 				TextureAtlasAccessor atlasAccessor = (TextureAtlasAccessor) atlas;
 				return new Vector2i(atlasAccessor.callGetWidth(), atlasAccessor.callGetHeight());
 			}
@@ -88,7 +88,7 @@ public final class CommonUniforms {
 		});
 
 		uniforms.uniform2i("gtextureSize", () -> {
-			int glId = GlStateManagerAccessor.getTEXTURES()[0].binding;
+			int glId = GlStateManagerAccessor.getTEXTURES()[0].boundTexture;
 
 			TextureInfo info = TextureInfoCache.INSTANCE.getInfo(glId);
 			return new Vector2i(info.getWidth(), info.getHeight());
@@ -96,10 +96,10 @@ public final class CommonUniforms {
 		}, StateUpdateNotifiers.bindTextureNotifier);
 
 		uniforms.uniform4i("blendFunc", () -> {
-			GlStateManager.BlendState blend = GlStateManagerAccessor.getBLEND();
+			GlStateManager.BlendFuncState blend = GlStateManagerAccessor.getBLEND();
 
-			if (((BooleanStateAccessor) blend.mode).isEnabled()) {
-				return new Vector4i(blend.srcRgb, blend.dstRgb, blend.srcAlpha, blend.dstAlpha);
+			if (((BooleanStateAccessor) blend.capState).isEnabled()) {
+				return new Vector4i(blend.srcFactorRGB, blend.dstFactorRGB, blend.srcFactorAlpha, blend.dstFactorAlpha);
 			} else {
 				return ZERO_VECTOR_4i;
 			}
@@ -133,8 +133,8 @@ public final class CommonUniforms {
 		SmoothedVec2f eyeBrightnessSmooth = new SmoothedVec2f(directives.getEyeBrightnessHalfLife(), directives.getEyeBrightnessHalfLife(), CommonUniforms::getEyeBrightness, updateNotifier);
 
 		uniforms
-			.uniform1b(PER_FRAME, "hideGUI", () -> client.options.hideGui)
-			.uniform1b(PER_FRAME, "isRightHanded", () -> client.options.mainHand().get() == HumanoidArm.RIGHT)
+			.uniform1b(PER_FRAME, "hideGUI", () -> client.options.hudHidden)
+			.uniform1b(PER_FRAME, "isRightHanded", () -> client.options.getMainArm().getValue() == Arm.RIGHT)
 			.uniform1i(PER_FRAME, "isEyeInWater", CommonUniforms::isEyeInWater)
 			.uniform1f(PER_FRAME, "blindness", CommonUniforms::getBlindness)
 			.uniform1f(PER_FRAME, "darknessFactor", CommonUniforms::getDarknessFactor)
@@ -148,7 +148,7 @@ public final class CommonUniforms {
 			.uniform1b(PER_FRAME, "is_on_ground", CommonUniforms::isOnGround)
 			// TODO: Do we need to clamp this to avoid fullbright breaking shaders? Or should shaders be able to detect
 			//       that the player is trying to turn on fullbright?
-			.uniform1f(PER_FRAME, "screenBrightness", () -> client.options.gamma().get())
+			.uniform1f(PER_FRAME, "screenBrightness", () -> client.options.getGamma().getValue())
 			// just a dummy value for shaders where entityColor isn't supplied through a vertex attribute (and thus is
 			// not available) - suppresses warnings. See AttributeShaderTransformer for the actual entityColor code.
 			.uniform4f(ONCE, "entityColor", () -> new Vector4f(0, 0, 0, 0))
@@ -171,7 +171,7 @@ public final class CommonUniforms {
 	}
 
 	private static boolean isOnGround() {
-		return client.player != null && client.player.onGround();
+		return client.player != null && client.player.isOnGround();
 	}
 
 	private static boolean isHurt() {
@@ -200,7 +200,7 @@ public final class CommonUniforms {
 
 	private static boolean isSneaking() {
 		if (client.player != null) {
-			return client.player.isCrouching();
+			return client.player.isInSneakingPose();
 		} else {
 			return false;
 		}
@@ -215,11 +215,11 @@ public final class CommonUniforms {
 	}
 
 	private static Vector3d getSkyColor() {
-		if (client.level == null || client.cameraEntity == null) {
+		if (client.world == null || client.cameraEntity == null) {
 			return ZERO_VECTOR_3d;
 		}
 
-		return JomlConversions.fromVec3(client.level.getSkyColor(client.cameraEntity.position(),
+		return JomlConversions.fromVec3(client.world.getSkyColor(client.cameraEntity.getPos(),
 			CapturedRenderingState.INSTANCE.getTickDelta()));
 	}
 
@@ -227,12 +227,12 @@ public final class CommonUniforms {
 		Entity cameraEntity = client.getCameraEntity();
 
 		if (cameraEntity instanceof LivingEntity) {
-			MobEffectInstance blindness = ((LivingEntity) cameraEntity).getEffect(MobEffects.BLINDNESS);
+			StatusEffectInstance blindness = ((LivingEntity) cameraEntity).getStatusEffect(StatusEffects.BLINDNESS);
 
 			if (blindness != null) {
 				// Guessing that this is what OF uses, based on how vanilla calculates the fog value in FogRenderer
 				// TODO: Add this to ShaderDoc
-				if (blindness.isInfiniteDuration()) {
+				if (blindness.isInfinite()) {
 					return 1.0f;
 				} else {
 					return Math.clamp(0.0F, 1.0F, blindness.getDuration() / 20.0F);
@@ -247,10 +247,10 @@ public final class CommonUniforms {
 		Entity cameraEntity = client.getCameraEntity();
 
 		if (cameraEntity instanceof LivingEntity) {
-			MobEffectInstance darkness = ((LivingEntity) cameraEntity).getEffect(MobEffects.DARKNESS);
+			StatusEffectInstance darkness = ((LivingEntity) cameraEntity).getStatusEffect(StatusEffects.DARKNESS);
 
-			if (darkness != null && darkness.getFactorData().isPresent()) {
-				return darkness.getFactorData().get().getFactor((LivingEntity) cameraEntity, CapturedRenderingState.INSTANCE.getTickDelta());
+			if (darkness != null && darkness.getFactorCalculationData().isPresent()) {
+				return darkness.getFactorCalculationData().get().lerp((LivingEntity) cameraEntity, CapturedRenderingState.INSTANCE.getTickDelta());
 			}
 		}
 
@@ -258,16 +258,16 @@ public final class CommonUniforms {
 	}
 
 	private static float getPlayerMood() {
-		if (!(client.cameraEntity instanceof LocalPlayer)) {
+		if (!(client.cameraEntity instanceof ClientPlayerEntity)) {
 			return 0.0F;
 		}
 
 		// This should always be 0 to 1 anyways but just making sure
-		return Math.clamp(0.0F, 1.0F, ((LocalPlayer) client.cameraEntity).getCurrentMood());
+		return Math.clamp(0.0F, 1.0F, ((ClientPlayerEntity) client.cameraEntity).getMoodPercentage());
 	}
 
 	private static float getConstantMood() {
-		if (!(client.cameraEntity instanceof LocalPlayer)) {
+		if (!(client.cameraEntity instanceof ClientPlayerEntity)) {
 			return 0.0F;
 		}
 
@@ -276,26 +276,26 @@ public final class CommonUniforms {
 	}
 
 	static float getRainStrength() {
-		if (client.level == null) {
+		if (client.world == null) {
 			return 0f;
 		}
 
 		// Note: Ensure this is in the range of 0 to 1 - some custom servers send out of range values.
 		return Math.clamp(0.0F, 1.0F,
-			client.level.getRainLevel(CapturedRenderingState.INSTANCE.getTickDelta()));
+			client.world.getRainGradient(CapturedRenderingState.INSTANCE.getTickDelta()));
 	}
 
 	private static Vector2i getEyeBrightness() {
-		if (client.cameraEntity == null || client.level == null) {
+		if (client.cameraEntity == null || client.world == null) {
 			return ZERO_VECTOR_2i;
 		}
 
-		Vec3 feet = client.cameraEntity.position();
-		Vec3 eyes = new Vec3(feet.x, client.cameraEntity.getEyeY(), feet.z);
-		BlockPos eyeBlockPos = BlockPos.containing(eyes);
+		Vec3d feet = client.cameraEntity.getPos();
+		Vec3d eyes = new Vec3d(feet.x, client.cameraEntity.getEyeY(), feet.z);
+		BlockPos eyeBlockPos = BlockPos.ofFloored(eyes);
 
-		int blockLight = client.level.getBrightness(LightLayer.BLOCK, eyeBlockPos);
-		int skyLight = client.level.getBrightness(LightLayer.SKY, eyeBlockPos);
+		int blockLight = client.world.getLightLevel(LightType.BLOCK, eyeBlockPos);
+		int skyLight = client.world.getLightLevel(LightType.SKY, eyeBlockPos);
 
 		return new Vector2i(blockLight * 16, skyLight * 16);
 	}
@@ -314,7 +314,7 @@ public final class CommonUniforms {
 				//
 				// See: https://github.com/apace100/apoli/blob/320b0ef547fbbf703de7154f60909d30366f6500/src/main/java/io/github/apace100/apoli/mixin/GameRendererMixin.java#L153
 				float nightVisionStrength =
-					GameRenderer.getNightVisionScale(livingEntity, CapturedRenderingState.INSTANCE.getTickDelta());
+					GameRenderer.getNightVisionStrength(livingEntity, CapturedRenderingState.INSTANCE.getTickDelta());
 
 				if (nightVisionStrength > 0) {
 					// Just protecting against potential weird mod behavior
@@ -331,8 +331,8 @@ public final class CommonUniforms {
 		// This lets existing shaderpacks be compatible with conduit power automatically.
 		//
 		// Yes, this should be the player entity, to match LightTexture.
-		if (client.player != null && client.player.hasEffect(MobEffects.CONDUIT_POWER)) {
-			float underwaterVisibility = client.player.getWaterVision();
+		if (client.player != null && client.player.hasStatusEffect(StatusEffects.CONDUIT_POWER)) {
+			float underwaterVisibility = client.player.getUnderwaterVisibility();
 
 			if (underwaterVisibility > 0.0f) {
 				// Just protecting against potential weird mod behavior
@@ -350,13 +350,13 @@ public final class CommonUniforms {
 		// I'm not sure what the best way to deal with this is, but the current approach seems to be an acceptable one -
 		// after all, disabling the overlay results in the intended effect of it not really looking like you're
 		// underwater on most shaderpacks. For now, I will leave this as-is, but it is something to keep in mind.
-		FogType submersionType = client.gameRenderer.getMainCamera().getFluidInCamera();
+		CameraSubmersionType submersionType = client.gameRenderer.getCamera().getSubmersionType();
 
-		if (submersionType == FogType.WATER) {
+		if (submersionType == CameraSubmersionType.WATER) {
 			return 1;
-		} else if (submersionType == FogType.LAVA) {
+		} else if (submersionType == CameraSubmersionType.LAVA) {
 			return 2;
-		} else if (submersionType == FogType.POWDER_SNOW) {
+		} else if (submersionType == CameraSubmersionType.POWDER_SNOW) {
 			return 3;
 		} else {
 			return 0;

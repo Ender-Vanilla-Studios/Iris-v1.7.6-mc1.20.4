@@ -1,7 +1,7 @@
 package net.irisshaders.iris.vertices;
 
-import com.mojang.blaze3d.vertex.VertexFormat;
+import net.minecraft.client.render.VertexFormat;
 
 public interface ExtendingBufferBuilder {
-	void iris$beginWithoutExtending(VertexFormat.Mode drawMode, VertexFormat vertexFormat);
+	void iris$beginWithoutExtending(VertexFormat.DrawMode drawMode, VertexFormat vertexFormat);
 }

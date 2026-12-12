@@ -1,6 +1,5 @@
 package net.irisshaders.iris.gui.screen;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.loader.api.FabricLoader;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.api.v0.IrisApi;
@@ -12,19 +11,20 @@ import net.irisshaders.iris.gui.element.ShaderPackSelectionList;
 import net.irisshaders.iris.gui.element.widget.AbstractElementWidget;
 import net.irisshaders.iris.gui.element.widget.CommentedElementWidget;
 import net.irisshaders.iris.shaderpack.ShaderPack;
-import net.minecraft.ChatFormatting;
-import net.minecraft.Util;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.gui.screens.ConfirmLinkScreen;
-import net.minecraft.client.gui.screens.ConfirmScreen;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.CommonComponents;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.ConfirmLinkScreen;
+import net.minecraft.client.gui.screen.ConfirmScreen;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.tooltip.Tooltip;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.util.InputUtil;
+import net.minecraft.screen.ScreenTexts;
+import net.minecraft.text.MutableText;
+import net.minecraft.text.OrderedText;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
+import net.minecraft.util.Util;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
@@ -49,68 +49,68 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 	 */
 	public static final Set<Runnable> TOP_LAYER_RENDER_QUEUE = new HashSet<>();
 
-	private static final Component SELECT_TITLE = Component.translatable("pack.iris.select.title").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC);
-	private static final Component CONFIGURE_TITLE = Component.translatable("pack.iris.configure.title").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC);
+	private static final Text SELECT_TITLE = Text.translatable("pack.iris.select.title").formatted(Formatting.GRAY, Formatting.ITALIC);
+	private static final Text CONFIGURE_TITLE = Text.translatable("pack.iris.configure.title").formatted(Formatting.GRAY, Formatting.ITALIC);
 	private static final int COMMENT_PANEL_WIDTH = 314;
 	private static final String development = "Development Environment";
 	private final Screen parent;
-	private final MutableComponent irisTextComponent;
+	private final MutableText irisTextComponent;
 	private ShaderPackSelectionList shaderPackList;
 	private @Nullable ShaderPackOptionList shaderOptionList = null;
 	private @Nullable NavigationController navigation = null;
-	private Button screenSwitchButton;
-	private Component notificationDialog = null;
+	private ButtonWidget screenSwitchButton;
+	private Text notificationDialog = null;
 	private int notificationDialogTimer = 0;
 	private @Nullable AbstractElementWidget<?> hoveredElement = null;
-	private Optional<Component> hoveredElementCommentTitle = Optional.empty();
-	private List<FormattedCharSequence> hoveredElementCommentBody = new ArrayList<>();
+	private Optional<Text> hoveredElementCommentTitle = Optional.empty();
+	private List<OrderedText> hoveredElementCommentBody = new ArrayList<>();
 	private int hoveredElementCommentTimer = 0;
 	private boolean optionMenuOpen = false;
 	private boolean dropChanges = false;
-	private MutableComponent developmentComponent;
-	private MutableComponent updateComponent;
+	private MutableText developmentComponent;
+	private MutableText updateComponent;
 
 	private boolean guiHidden = false;
 	private float guiButtonHoverTimer = 0.0f;
-	private Button openFolderButton;
+	private ButtonWidget openFolderButton;
 
 	public ShaderPackScreen(Screen parent) {
-		super(Component.translatable("options.iris.shaderPackSelection.title"));
+		super(Text.translatable("options.iris.shaderPackSelection.title"));
 
 		this.parent = parent;
 
 		String irisName = Iris.MODNAME + " " + Iris.getVersion();
 
 		if (FabricLoader.getInstance().isDevelopmentEnvironment()) {
-			this.developmentComponent = Component.literal("Development Environment").withStyle(ChatFormatting.GOLD);
+			this.developmentComponent = Text.literal("Development Environment").formatted(Formatting.GOLD);
 		}
 
-		this.irisTextComponent = Component.literal(irisName).withStyle(ChatFormatting.GRAY);
+		this.irisTextComponent = Text.literal(irisName).formatted(Formatting.GRAY);
 
 		if (Iris.getUpdateChecker().getUpdateMessage().isPresent()) {
-			this.updateComponent = Component.literal("New update available!").withStyle(ChatFormatting.GREEN).withStyle(ChatFormatting.UNDERLINE);
-			irisTextComponent.append(Component.literal(" (outdated)").withStyle(ChatFormatting.RED));
+			this.updateComponent = Text.literal("New update available!").formatted(Formatting.GREEN).formatted(Formatting.UNDERLINE);
+			irisTextComponent.append(Text.literal(" (outdated)").formatted(Formatting.RED));
 		}
 
 		refreshForChangedPack();
 	}
 
 	@Override
-	public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float delta) {
-		if (this.minecraft.level == null) {
-			this.renderBackground(guiGraphics);
+	public void render(DrawContext guiGraphics, int mouseX, int mouseY, float delta) {
+		if (this.client.world == null) {
+			this.renderBackground(guiGraphics, mouseX, mouseY, delta);
 		} else if (!this.guiHidden) {
 			guiGraphics.fillGradient(0, 0, width, height, 0x4F232323, 0x4F232323);
 		}
 
-		if (Screen.hasControlDown() && InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), GLFW.GLFW_KEY_D)) {
-			Minecraft.getInstance().setScreen(new ConfirmScreen((option) -> {
+		if (Screen.hasControlDown() && InputUtil.isKeyPressed(MinecraftClient.getInstance().getWindow().getHandle(), GLFW.GLFW_KEY_D)) {
+			MinecraftClient.getInstance().setScreen(new ConfirmScreen((option) -> {
 				Iris.setDebug(option);
-				Minecraft.getInstance().setScreen(this);
-			}, Component.literal("Shader debug mode toggle"),
-				Component.literal("Debug mode helps investigate problems and shows shader errors. Would you like to enable it?"),
-				Component.literal("Yes"),
-				Component.literal("No")));
+				MinecraftClient.getInstance().setScreen(this);
+			}, Text.literal("Shader debug mode toggle"),
+				Text.literal("Debug mode helps investigate problems and shows shader errors. Would you like to enable it?"),
+				Text.literal("Yes"),
+				Text.literal("No")));
 		}
 
 		if (!this.guiHidden) {
@@ -128,15 +128,15 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 		}
 
 		if (!this.guiHidden) {
-			guiGraphics.drawCenteredString(this.font, this.title, (int) (this.width * 0.5), 8, 0xFFFFFF);
+			guiGraphics.drawCenteredTextWithShadow(this.textRenderer, this.title, (int) (this.width * 0.5), 8, 0xFFFFFF);
 
 			if (notificationDialog != null && notificationDialogTimer > 0) {
-				guiGraphics.drawCenteredString(this.font, notificationDialog, (int) (this.width * 0.5), 21, 0xFFFFFF);
+				guiGraphics.drawCenteredTextWithShadow(this.textRenderer, notificationDialog, (int) (this.width * 0.5), 21, 0xFFFFFF);
 			} else {
 				if (optionMenuOpen) {
-					guiGraphics.drawCenteredString(this.font, CONFIGURE_TITLE, (int) (this.width * 0.5), 21, 0xFFFFFF);
+					guiGraphics.drawCenteredTextWithShadow(this.textRenderer, CONFIGURE_TITLE, (int) (this.width * 0.5), 21, 0xFFFFFF);
 				} else {
-					guiGraphics.drawCenteredString(this.font, SELECT_TITLE, (int) (this.width * 0.5), 21, 0xFFFFFF);
+					guiGraphics.drawCenteredTextWithShadow(this.textRenderer, SELECT_TITLE, (int) (this.width * 0.5), 21, 0xFFFFFF);
 				}
 			}
 
@@ -149,9 +149,9 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 				// Draw panel
 				GuiUtil.drawPanel(guiGraphics, x, y, COMMENT_PANEL_WIDTH, panelHeight);
 				// Draw text
-				guiGraphics.drawString(font, this.hoveredElementCommentTitle.orElse(Component.empty()), x + 4, y + 4, 0xFFFFFF);
+				guiGraphics.drawTextWithShadow(textRenderer, this.hoveredElementCommentTitle.orElse(Text.empty()), x + 4, y + 4, 0xFFFFFF);
 				for (int i = 0; i < this.hoveredElementCommentBody.size(); i++) {
-					guiGraphics.drawString(font, this.hoveredElementCommentBody.get(i), x + 4, (y + 16) + (i * 10), 0xFFFFFF);
+					guiGraphics.drawTextWithShadow(textRenderer, this.hoveredElementCommentBody.get(i), x + 4, (y + 16) + (i * 10), 0xFFFFFF);
 				}
 			}
 		}
@@ -163,25 +163,25 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 		TOP_LAYER_RENDER_QUEUE.clear();
 
 		if (this.developmentComponent != null) {
-			guiGraphics.drawString(font, developmentComponent, 2, this.height - 10, 0xFFFFFF);
-			guiGraphics.drawString(font, irisTextComponent, 2, this.height - 20, 0xFFFFFF);
+			guiGraphics.drawTextWithShadow(textRenderer, developmentComponent, 2, this.height - 10, 0xFFFFFF);
+			guiGraphics.drawTextWithShadow(textRenderer, irisTextComponent, 2, this.height - 20, 0xFFFFFF);
 		} else if (this.updateComponent != null) {
-			guiGraphics.drawString(font, updateComponent, 2, this.height - 10, 0xFFFFFF);
-			guiGraphics.drawString(font, irisTextComponent, 2, this.height - 20, 0xFFFFFF);
+			guiGraphics.drawTextWithShadow(textRenderer, updateComponent, 2, this.height - 10, 0xFFFFFF);
+			guiGraphics.drawTextWithShadow(textRenderer, irisTextComponent, 2, this.height - 20, 0xFFFFFF);
 		} else {
-			guiGraphics.drawString(font, irisTextComponent, 2, this.height - 10, 0xFFFFFF);
+			guiGraphics.drawTextWithShadow(textRenderer, irisTextComponent, 2, this.height - 10, 0xFFFFFF);
 		}
 	}
 
 	@Override
 	public boolean mouseClicked(double d, double e, int i) {
-		int widthValue = this.font.width("New update available!");
+		int widthValue = this.textRenderer.getWidth("New update available!");
 		if (this.updateComponent != null && d < widthValue && e > (this.height - 10) && e < this.height) {
-			this.minecraft.setScreen(new ConfirmLinkScreen(bl -> {
+			this.client.setScreen(new ConfirmLinkScreen(bl -> {
 				if (bl) {
-					Iris.getUpdateChecker().getUpdateLink().ifPresent(Util.getPlatform()::openUri);
+					Iris.getUpdateChecker().getUpdateLink().ifPresent(Util.getOperatingSystem()::open);
 				}
-				this.minecraft.setScreen(this);
+				this.client.setScreen(this);
 			}, Iris.getUpdateChecker().getUpdateLink().orElse(""), true));
 		}
 		return super.mouseClicked(d, e, i);
@@ -192,17 +192,17 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 		super.init();
 		int bottomCenter = this.width / 2 - 50;
 		int topCenter = this.width / 2 - 76;
-		boolean inWorld = this.minecraft.level != null;
+		boolean inWorld = this.client.world != null;
 
-		this.removeWidget(this.shaderPackList);
-		this.removeWidget(this.shaderOptionList);
+		this.remove(this.shaderPackList);
+		this.remove(this.shaderOptionList);
 
-		this.shaderPackList = new ShaderPackSelectionList(this, this.minecraft, this.width, this.height, 32, this.height - 58, 0, this.width);
+		this.shaderPackList = new ShaderPackSelectionList(this, this.client, this.width, this.height, 32, this.height - 58, 0, this.width);
 
 		if (Iris.getCurrentPack().isPresent() && this.navigation != null) {
 			ShaderPack currentPack = Iris.getCurrentPack().get();
 
-			this.shaderOptionList = new ShaderPackOptionList(this, this.navigation, currentPack, this.minecraft, this.width, this.height, 32, this.height - 58, 0, this.width);
+			this.shaderOptionList = new ShaderPackOptionList(this, this.navigation, currentPack, this.client, this.width, this.height, 32, this.height - 58, 0, this.width);
 			this.navigation.setActiveOptionList(this.shaderOptionList);
 
 			this.shaderOptionList.rebuild();
@@ -218,29 +218,29 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 			}
 		}
 
-		this.clearWidgets();
+		this.clearChildren();
 
 		if (!this.guiHidden) {
 			if (optionMenuOpen && shaderOptionList != null) {
-				this.addRenderableWidget(shaderOptionList);
+				this.addDrawableChild(shaderOptionList);
 			} else {
-				this.addRenderableWidget(shaderPackList);
+				this.addDrawableChild(shaderPackList);
 			}
 
-			this.addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose()).bounds(bottomCenter + 104, this.height - 27, 100, 20
+			this.addDrawableChild(ButtonWidget.builder(ScreenTexts.DONE, button -> close()).dimensions(bottomCenter + 104, this.height - 27, 100, 20
 			).build());
 
-			this.addRenderableWidget(Button.builder(Component.translatable("options.iris.apply"), button -> this.applyChanges()).bounds(bottomCenter, this.height - 27, 100, 20
+			this.addDrawableChild(ButtonWidget.builder(Text.translatable("options.iris.apply"), button -> this.applyChanges()).dimensions(bottomCenter, this.height - 27, 100, 20
 			).build());
 
-			this.addRenderableWidget(Button.builder(CommonComponents.GUI_CANCEL, button -> this.dropChangesAndClose()).bounds(bottomCenter - 104, this.height - 27, 100, 20
+			this.addDrawableChild(ButtonWidget.builder(ScreenTexts.CANCEL, button -> this.dropChangesAndClose()).dimensions(bottomCenter - 104, this.height - 27, 100, 20
 			).build());
 
-			this.openFolderButton = Button.builder(Component.translatable("options.iris.openShaderPackFolder"), button -> openShaderPackFolder()).bounds(topCenter - 78, this.height - 51, 152, 20
+			this.openFolderButton = ButtonWidget.builder(Text.translatable("options.iris.openShaderPackFolder"), button -> openShaderPackFolder()).dimensions(topCenter - 78, this.height - 51, 152, 20
 			).build();
-			this.addRenderableWidget(openFolderButton);
+			this.addDrawableChild(openFolderButton);
 
-			this.screenSwitchButton = this.addRenderableWidget(Button.builder(Component.translatable("options.iris.shaderPackList"), button -> {
+			this.screenSwitchButton = this.addDrawableChild(ButtonWidget.builder(Text.translatable("options.iris.shaderPackList"), button -> {
 					this.optionMenuOpen = !this.optionMenuOpen;
 
 					// UX: Apply changes before switching screens to avoid unintuitive behavior
@@ -252,16 +252,16 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 					setFocused(shaderPackList.getFocused());
 					this.init();
 				}
-			).bounds(topCenter + 78, this.height - 51, 152, 20
+			).dimensions(topCenter + 78, this.height - 51, 152, 20
 			).build());
 
 			refreshScreenSwitchButton();
 		}
 
 		if (inWorld) {
-			Component showOrHide = this.guiHidden
-				? Component.translatable("options.iris.gui.show")
-				: Component.translatable("options.iris.gui.hide");
+			Text showOrHide = this.guiHidden
+				? Text.translatable("options.iris.gui.show")
+				: Text.translatable("options.iris.gui.hide");
 
 			float endOfLastButton = this.width / 2.0f + 154.0f;
 			float freeSpace = this.width - endOfLastButton;
@@ -287,10 +287,10 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 				showOrHide
 			);
 
-			showHideButton.setTooltip(Tooltip.create(showOrHide));
+			showHideButton.setTooltip(Tooltip.of(showOrHide));
 			showHideButton.setTooltipDelay(10);
 
-			this.addRenderableWidget(showHideButton);
+			this.addDrawableChild(showHideButton);
 		}
 
 		// NB: Don't let comment remain when exiting options screen
@@ -320,8 +320,8 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 		if (this.screenSwitchButton != null) {
 			this.screenSwitchButton.setMessage(
 				optionMenuOpen ?
-					Component.translatable("options.iris.shaderPackList")
-					: Component.translatable("options.iris.shaderPackSettings")
+					Text.translatable("options.iris.shaderPackList")
+					: Text.translatable("options.iris.shaderPackSettings")
 			);
 			this.screenSwitchButton.active = optionMenuOpen || shaderPackList.getTopButtonRow().shadersEnabled;
 		}
@@ -383,7 +383,7 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 	}
 
 	@Override
-	public void onFilesDrop(List<Path> paths) {
+	public void filesDragged(List<Path> paths) {
 		if (this.optionMenuOpen) {
 			onOptionMenuFilesDrop(paths);
 		} else {
@@ -400,10 +400,10 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 			try {
 				Iris.getShaderpacksDirectoryManager().copyPackIntoDirectory(fileName, pack);
 			} catch (FileAlreadyExistsException e) {
-				this.notificationDialog = Component.translatable(
+				this.notificationDialog = Text.translatable(
 					"options.iris.shaderPackSelection.copyErrorAlreadyExists",
 					fileName
-				).withStyle(ChatFormatting.ITALIC, ChatFormatting.RED);
+				).formatted(Formatting.ITALIC, Formatting.RED);
 
 				this.notificationDialogTimer = 100;
 				this.shaderPackList.refresh();
@@ -412,10 +412,10 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 			} catch (IOException e) {
 				Iris.logger.warn("Error copying dragged shader pack", e);
 
-				this.notificationDialog = Component.translatable(
+				this.notificationDialog = Text.translatable(
 					"options.iris.shaderPackSelection.copyError",
 					fileName
-				).withStyle(ChatFormatting.ITALIC, ChatFormatting.RED);
+				).formatted(Formatting.ITALIC, Formatting.RED);
 
 				this.notificationDialogTimer = 100;
 				this.shaderPackList.refresh();
@@ -435,26 +435,26 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 				// If a single pack could not be added, provide a message with that pack in the file name
 				String fileName = paths.get(0).getFileName().toString();
 
-				this.notificationDialog = Component.translatable(
+				this.notificationDialog = Text.translatable(
 					"options.iris.shaderPackSelection.failedAddSingle",
 					fileName
-				).withStyle(ChatFormatting.ITALIC, ChatFormatting.RED);
+				).formatted(Formatting.ITALIC, Formatting.RED);
 			} else {
 				// Otherwise, show a generic message.
 
-				this.notificationDialog = Component.translatable(
+				this.notificationDialog = Text.translatable(
 					"options.iris.shaderPackSelection.failedAdd"
-				).withStyle(ChatFormatting.ITALIC, ChatFormatting.RED);
+				).formatted(Formatting.ITALIC, Formatting.RED);
 			}
 
 		} else if (packs.size() == 1) {
 			// In most cases, users will drag a single pack into the selection menu. So, let's special case it.
 			String packName = packs.get(0).getFileName().toString();
 
-			this.notificationDialog = Component.translatable(
+			this.notificationDialog = Text.translatable(
 				"options.iris.shaderPackSelection.addedPack",
 				packName
-			).withStyle(ChatFormatting.ITALIC, ChatFormatting.YELLOW);
+			).formatted(Formatting.ITALIC, Formatting.YELLOW);
 
 			// Select the pack that the user just added, since if a user just dragged a pack in, they'll probably want
 			// to actually use that pack afterwards.
@@ -462,17 +462,17 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 		} else {
 			// We also support multiple packs being dragged and dropped at a time. Just show a generic success message
 			// in that case.
-			this.notificationDialog = Component.translatable(
+			this.notificationDialog = Text.translatable(
 				"options.iris.shaderPackSelection.addedPacks",
 				packs.size()
-			).withStyle(ChatFormatting.ITALIC, ChatFormatting.YELLOW);
+			).formatted(Formatting.ITALIC, Formatting.YELLOW);
 		}
 
 		// Show the relevant message for 5 seconds (100 ticks)
 		this.notificationDialogTimer = 100;
 	}
 
-	public void displayNotification(Component component) {
+	public void displayNotification(Text component) {
 		this.notificationDialog = component;
 		this.notificationDialogTimer = 100;
 	}
@@ -481,9 +481,9 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 		// If more than one option file has been dragged, display an error
 		// as only one option file should be imported at a time
 		if (paths.size() != 1) {
-			this.notificationDialog = Component.translatable(
+			this.notificationDialog = Text.translatable(
 				"options.iris.shaderPackOptions.tooManyFiles"
-			).withStyle(ChatFormatting.ITALIC, ChatFormatting.RED);
+			).formatted(Formatting.ITALIC, Formatting.RED);
 			this.notificationDialogTimer = 100; // 5 seconds (100 ticks)
 
 			return;
@@ -499,10 +499,10 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 
 			Iris.queueShaderPackOptionsFromProperties(properties);
 
-			this.notificationDialog = Component.translatable(
+			this.notificationDialog = Text.translatable(
 				"options.iris.shaderPackOptions.importedSettings",
 				settingFile.getFileName().toString()
-			).withStyle(ChatFormatting.ITALIC, ChatFormatting.YELLOW);
+			).formatted(Formatting.ITALIC, Formatting.YELLOW);
 			this.notificationDialogTimer = 100; // 5 seconds (100 ticks)
 
 			if (this.navigation != null) {
@@ -513,16 +513,16 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 			// log the error and display a message to the user
 			Iris.logger.error("Error importing shader settings file \"" + settingFile.toString() + "\"", e);
 
-			this.notificationDialog = Component.translatable(
+			this.notificationDialog = Text.translatable(
 				"options.iris.shaderPackOptions.failedImport",
 				settingFile.getFileName().toString()
-			).withStyle(ChatFormatting.ITALIC, ChatFormatting.RED);
+			).formatted(Formatting.ITALIC, Formatting.RED);
 			this.notificationDialogTimer = 100; // 5 seconds (100 ticks)
 		}
 	}
 
 	@Override
-	public void onClose() {
+	public void close() {
 		if (!dropChanges) {
 			applyChanges();
 		} else {
@@ -535,16 +535,16 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 			Iris.logger.error("Failed to safely close shaderpack selection!", e);
 		}
 
-		this.minecraft.setScreen(parent);
+		this.client.setScreen(parent);
 	}
 
 	private void dropChangesAndClose() {
 		dropChanges = true;
-		onClose();
+		close();
 	}
 
 	public void applyChanges() {
-		ShaderPackSelectionList.BaseEntry base = this.shaderPackList.getSelected();
+		ShaderPackSelectionList.BaseEntry base = this.shaderPackList.getSelectedOrNull();
 		boolean enabled = this.shaderPackList.getTopButtonRow().shadersEnabled;
 		boolean previousShadersEnabled = Iris.getIrisConfig().areShadersEnabled();
 
@@ -583,7 +583,7 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 
 	private void openShaderPackFolder() {
 		CompletableFuture.runAsync(() -> {
-			Util.getPlatform().openUri(Iris.getShaderpacksDirectoryManager().getDirectoryUri());
+			Util.getOperatingSystem().open(Iris.getShaderpacksDirectoryManager().getDirectoryUri());
 		});
 	}
 
@@ -595,7 +595,7 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 			if (widget instanceof CommentedElementWidget) {
 				this.hoveredElementCommentTitle = ((CommentedElementWidget<?>) widget).getCommentTitle();
 
-				Optional<Component> commentBody = ((CommentedElementWidget<?>) widget).getCommentBody();
+				Optional<Text> commentBody = ((CommentedElementWidget<?>) widget).getCommentBody();
 				if (!commentBody.isPresent()) {
 					this.hoveredElementCommentBody.clear();
 				} else {
@@ -606,11 +606,11 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 						rawCommentBody = rawCommentBody.substring(0, rawCommentBody.length() - 1);
 					}
 					// Split comment body into lines by separator ". "
-					List<MutableComponent> splitByPeriods = Arrays.stream(rawCommentBody.split("\\. [ ]*")).map(Component::literal).toList();
+					List<MutableText> splitByPeriods = Arrays.stream(rawCommentBody.split("\\. [ ]*")).map(Text::literal).toList();
 					// Line wrap
 					this.hoveredElementCommentBody = new ArrayList<>();
-					for (MutableComponent text : splitByPeriods) {
-						this.hoveredElementCommentBody.addAll(this.font.split(text, COMMENT_PANEL_WIDTH - 8));
+					for (MutableText text : splitByPeriods) {
+						this.hoveredElementCommentBody.addAll(this.textRenderer.wrapLines(text, COMMENT_PANEL_WIDTH - 8));
 					}
 				}
 			} else {
@@ -633,7 +633,7 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 			!this.hoveredElementCommentBody.isEmpty();
 	}
 
-	public Button getBottomRowOption() {
+	public ButtonWidget getBottomRowOption() {
 		return openFolderButton;
 	}
 }

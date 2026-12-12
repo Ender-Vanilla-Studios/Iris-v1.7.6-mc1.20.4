@@ -1,6 +1,5 @@
 package net.irisshaders.iris.texture.pbr.loader;
 
-import com.mojang.blaze3d.platform.NativeImage;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.mixin.texture.AnimationMetadataSectionAccessor;
 import net.irisshaders.iris.mixin.texture.TextureAtlasAccessor;
@@ -14,23 +13,26 @@ import net.irisshaders.iris.texture.pbr.PBRSpriteHolder;
 import net.irisshaders.iris.texture.pbr.PBRType;
 import net.irisshaders.iris.texture.pbr.SpriteContentsExtension;
 import net.irisshaders.iris.texture.util.ImageManipulationUtil;
-import net.minecraft.client.renderer.texture.SpriteContents;
-import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.metadata.animation.AnimationMetadataSection;
-import net.minecraft.client.resources.metadata.animation.FrameSize;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.resources.Resource;
-import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.ResourceMetadata;
-import net.minecraft.util.Mth;
+import net.minecraft.client.resource.metadata.AnimationResourceMetadata;
+import net.minecraft.client.resource.metadata.AnimationResourceMetadataReader;
+import net.minecraft.client.texture.NativeImage;
+import net.minecraft.client.texture.Sprite;
+import net.minecraft.client.texture.SpriteAtlasTexture;
+import net.minecraft.client.texture.SpriteContents;
+import net.minecraft.client.texture.SpriteDimensions;
+import net.minecraft.resource.Resource;
+import net.minecraft.resource.ResourceManager;
+import net.minecraft.resource.metadata.ResourceMetadata;
+import net.minecraft.resource.metadata.ResourceMetadataReader;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.MathHelper;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Optional;
 
-public class AtlasPBRLoader implements PBRTextureLoader<TextureAtlas> {
+public class AtlasPBRLoader implements PBRTextureLoader<SpriteAtlasTexture> {
 	public static final ChannelMipmapGenerator LINEAR_MIPMAP_GENERATOR = new ChannelMipmapGenerator(
 		LinearBlendFunction.INSTANCE,
 		LinearBlendFunction.INSTANCE,
@@ -39,7 +41,7 @@ public class AtlasPBRLoader implements PBRTextureLoader<TextureAtlas> {
 	);
 
 	@Override
-	public void load(TextureAtlas atlas, ResourceManager resourceManager, PBRTextureConsumer pbrTextureConsumer) {
+	public void load(SpriteAtlasTexture atlas, ResourceManager resourceManager, PBRTextureConsumer pbrTextureConsumer) {
 		TextureAtlasAccessor atlasAccessor = (TextureAtlasAccessor) atlas;
 		int atlasWidth = atlasAccessor.callGetWidth();
 		int atlasHeight = atlasAccessor.callGetHeight();
@@ -47,7 +49,7 @@ public class AtlasPBRLoader implements PBRTextureLoader<TextureAtlas> {
 
 		PBRAtlasTexture normalAtlas = null;
 		PBRAtlasTexture specularAtlas = null;
-		for (TextureAtlasSprite sprite : ((TextureAtlasAccessor) atlas).getTexturesByName().values()) {
+		for (Sprite sprite : ((TextureAtlasAccessor) atlas).getTexturesByName().values()) {
 			PBRTextureAtlasSprite normalSprite = createPBRSprite(sprite, resourceManager, atlas, atlasWidth, atlasHeight, mipLevel, PBRType.NORMAL);
 			PBRTextureAtlasSprite specularSprite = createPBRSprite(sprite, resourceManager, atlas, atlasWidth, atlasHeight, mipLevel, PBRType.SPECULAR);
 			if (normalSprite != null) {
@@ -55,7 +57,7 @@ public class AtlasPBRLoader implements PBRTextureLoader<TextureAtlas> {
 					normalAtlas = new PBRAtlasTexture(atlas, PBRType.NORMAL);
 				}
 				normalAtlas.addSprite(normalSprite);
-				PBRSpriteHolder pbrSpriteHolder = ((SpriteContentsExtension) sprite.contents()).getOrCreatePBRHolder();
+				PBRSpriteHolder pbrSpriteHolder = ((SpriteContentsExtension) sprite.getContents()).getOrCreatePBRHolder();
 				pbrSpriteHolder.setNormalSprite(normalSprite);
 			}
 			if (specularSprite != null) {
@@ -63,7 +65,7 @@ public class AtlasPBRLoader implements PBRTextureLoader<TextureAtlas> {
 					specularAtlas = new PBRAtlasTexture(atlas, PBRType.SPECULAR);
 				}
 				specularAtlas.addSprite(specularSprite);
-				PBRSpriteHolder pbrSpriteHolder = ((SpriteContentsExtension) sprite.contents()).getOrCreatePBRHolder();
+				PBRSpriteHolder pbrSpriteHolder = ((SpriteContentsExtension) sprite.getContents()).getOrCreatePBRHolder();
 				pbrSpriteHolder.setSpecularSprite(specularSprite);
 			}
 		}
@@ -81,9 +83,9 @@ public class AtlasPBRLoader implements PBRTextureLoader<TextureAtlas> {
 	}
 
 	@Nullable
-	protected PBRTextureAtlasSprite createPBRSprite(TextureAtlasSprite sprite, ResourceManager resourceManager, TextureAtlas atlas, int atlasWidth, int atlasHeight, int mipLevel, PBRType pbrType) {
-		ResourceLocation spriteName = sprite.contents().name();
-		ResourceLocation pbrImageLocation = getPBRImageLocation(spriteName, pbrType);
+	protected PBRTextureAtlasSprite createPBRSprite(Sprite sprite, ResourceManager resourceManager, SpriteAtlasTexture atlas, int atlasWidth, int atlasHeight, int mipLevel, PBRType pbrType) {
+		Identifier spriteName = sprite.getContents().getId();
+		Identifier pbrImageLocation = getPBRImageLocation(spriteName, pbrType);
 
 		Optional<Resource> optionalResource = resourceManager.getResource(pbrImageLocation);
 		if (optionalResource.isEmpty()) {
@@ -93,14 +95,14 @@ public class AtlasPBRLoader implements PBRTextureLoader<TextureAtlas> {
 
 		ResourceMetadata animationMetadata;
 		try {
-			animationMetadata = resource.metadata();
+			animationMetadata = resource.getMetadata();
 		} catch (Exception e) {
 			Iris.logger.error("Unable to parse metadata from {}", pbrImageLocation, e);
 			return null;
 		}
 
 		NativeImage nativeImage;
-		try (InputStream stream = resource.open()) {
+		try (InputStream stream = resource.getInputStream()) {
 			nativeImage = NativeImage.read(stream);
 		} catch (IOException e) {
 			Iris.logger.error("Using missing texture, unable to load {}", pbrImageLocation, e);
@@ -109,18 +111,18 @@ public class AtlasPBRLoader implements PBRTextureLoader<TextureAtlas> {
 
 		int imageWidth = nativeImage.getWidth();
 		int imageHeight = nativeImage.getHeight();
-		AnimationMetadataSection metadataSection = animationMetadata.getSection(AnimationMetadataSection.SERIALIZER).orElse(AnimationMetadataSection.EMPTY);
-		FrameSize frameSize = metadataSection.calculateFrameSize(imageWidth, imageHeight);
+		AnimationResourceMetadata metadataSection = animationMetadata.decode(AnimationResourceMetadata.READER).orElse(AnimationResourceMetadata.EMPTY);
+		SpriteDimensions frameSize = metadataSection.getSize(imageWidth, imageHeight);
 		int frameWidth = frameSize.width();
 		int frameHeight = frameSize.height();
-		if (!Mth.isMultipleOf(imageWidth, frameWidth) || !Mth.isMultipleOf(imageHeight, frameHeight)) {
+		if (!MathHelper.isMultipleOf(imageWidth, frameWidth) || !MathHelper.isMultipleOf(imageHeight, frameHeight)) {
 			Iris.logger.error("Image {} size {},{} is not multiple of frame size {},{}", pbrImageLocation, imageWidth, imageHeight, frameWidth, frameHeight);
 			nativeImage.close();
 			return null;
 		}
 
-		int targetFrameWidth = sprite.contents().width();
-		int targetFrameHeight = sprite.contents().height();
+		int targetFrameWidth = sprite.getContents().getWidth();
+		int targetFrameHeight = sprite.getContents().getHeight();
 		if (frameWidth != targetFrameWidth || frameHeight != targetFrameHeight) {
 			try {
 				// We can assume the following is always true:
@@ -140,7 +142,7 @@ public class AtlasPBRLoader implements PBRTextureLoader<TextureAtlas> {
 				frameWidth = targetFrameWidth;
 				frameHeight = targetFrameHeight;
 
-				if (metadataSection != AnimationMetadataSection.EMPTY) {
+				if (metadataSection != AnimationResourceMetadata.EMPTY) {
 					AnimationMetadataSectionAccessor animationAccessor = (AnimationMetadataSectionAccessor) metadataSection;
 					int internalFrameWidth = animationAccessor.getFrameWidth();
 					int internalFrameHeight = animationAccessor.getFrameHeight();
@@ -157,25 +159,42 @@ public class AtlasPBRLoader implements PBRTextureLoader<TextureAtlas> {
 			}
 		}
 
-		ResourceLocation pbrSpriteName = new ResourceLocation(spriteName.getNamespace(), spriteName.getPath() + pbrType.getSuffix());
-		PBRSpriteContents pbrSpriteContents = new PBRSpriteContents(pbrSpriteName, new FrameSize(frameWidth, frameHeight), nativeImage, metadataSection, pbrType);
-		pbrSpriteContents.increaseMipLevel(mipLevel);
+		Identifier pbrSpriteName = new Identifier(spriteName.getNamespace(), spriteName.getPath() + pbrType.getSuffix());
+		PBRSpriteContents pbrSpriteContents = new PBRSpriteContents(pbrSpriteName, new SpriteDimensions(frameWidth, frameHeight), nativeImage, asResourceMetadata(metadataSection), pbrType);
+		pbrSpriteContents.generateMipmaps(mipLevel);
 		return new PBRTextureAtlasSprite(pbrSpriteName, pbrSpriteContents, atlasWidth, atlasHeight, sprite.getX(), sprite.getY(), sprite);
 	}
 
-	protected ResourceLocation getPBRImageLocation(ResourceLocation spriteName, PBRType pbrType) {
+	/**
+	 * Wraps animation metadata into a {@link ResourceMetadata} so that it can be handed to
+	 * {@link SpriteContents}, which expects the generic metadata type.
+	 */
+	private static ResourceMetadata asResourceMetadata(AnimationResourceMetadata animation) {
+		return new ResourceMetadata() {
+			@Override
+			@SuppressWarnings("unchecked")
+			public <T> Optional<T> decode(ResourceMetadataReader<T> reader) {
+				if (reader instanceof AnimationResourceMetadataReader) {
+					return Optional.of((T) animation);
+				}
+				return Optional.empty();
+			}
+		};
+	}
+
+	protected Identifier getPBRImageLocation(Identifier spriteName, PBRType pbrType) {
 		String path = pbrType.appendSuffix(spriteName.getPath());
 		// Temporary fix for CIT Resewn. CIT Resewn has sprites that are not in the textures/ folder, so a custom check must be used here to avoid that assumption.
 		if (path.startsWith("optifine/cit/")) {
-			return new ResourceLocation(spriteName.getNamespace(), path + ".png");
+			return new Identifier(spriteName.getNamespace(), path + ".png");
 		}
-		return new ResourceLocation(spriteName.getNamespace(), "textures/" + path + ".png");
+		return new Identifier(spriteName.getNamespace(), "textures/" + path + ".png");
 	}
 
 	protected static class PBRSpriteContents extends SpriteContents implements CustomMipmapGenerator.Provider {
 		protected final PBRType pbrType;
 
-		public PBRSpriteContents(ResourceLocation name, FrameSize size, NativeImage image, AnimationMetadataSection metadata, PBRType pbrType) {
+		public PBRSpriteContents(Identifier name, SpriteDimensions size, NativeImage image, ResourceMetadata metadata, PBRType pbrType) {
 			super(name, size, image, metadata);
 			this.pbrType = pbrType;
 		}
@@ -193,15 +212,15 @@ public class AtlasPBRLoader implements PBRTextureLoader<TextureAtlas> {
 		}
 	}
 
-	public static class PBRTextureAtlasSprite extends TextureAtlasSprite {
-		protected final TextureAtlasSprite baseSprite;
+	public static class PBRTextureAtlasSprite extends Sprite {
+		protected final Sprite baseSprite;
 
-		protected PBRTextureAtlasSprite(ResourceLocation location, PBRSpriteContents contents, int atlasWidth, int atlasHeight, int x, int y, TextureAtlasSprite baseSprite) {
+		protected PBRTextureAtlasSprite(Identifier location, PBRSpriteContents contents, int atlasWidth, int atlasHeight, int x, int y, Sprite baseSprite) {
 			super(location, contents, atlasWidth, atlasHeight, x, y);
 			this.baseSprite = baseSprite;
 		}
 
-		public TextureAtlasSprite getBaseSprite() {
+		public Sprite getBaseSprite() {
 			return baseSprite;
 		}
 	}

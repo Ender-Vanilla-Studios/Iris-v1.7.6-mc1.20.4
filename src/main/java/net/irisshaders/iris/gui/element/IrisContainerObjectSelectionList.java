@@ -1,18 +1,22 @@
 package net.irisshaders.iris.gui.element;
 
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.ContainerObjectSelectionList;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.widget.ElementListWidget;
 
-public class IrisContainerObjectSelectionList<E extends ContainerObjectSelectionList.Entry<E>> extends ContainerObjectSelectionList<E> {
-	public IrisContainerObjectSelectionList(Minecraft client, int width, int height, int top, int bottom, int left, int right, int itemHeight) {
-		super(client, width, height, top, bottom, itemHeight);
+public class IrisContainerObjectSelectionList<E extends ElementListWidget.Entry<E>> extends ElementListWidget<E> {
+	private final int listLeft;
+	private final int listRight;
+	public IrisContainerObjectSelectionList(MinecraftClient client, int width, int height, int top, int bottom, int left, int right, int itemHeight) {
+		super(client, width, bottom - top, top, itemHeight);
 
-		this.x0 = left;
-		this.x1 = right;
+		this.listLeft = left;
+		this.listRight = right;
+
+
 	}
 
 	@Override
-	protected int getScrollbarPosition() {
+	protected int getScrollbarPositionX() {
 		// Position the scrollbar at the rightmost edge of the screen.
 		// By default, the scrollbar is positioned moderately offset from the center.
 		return width - 6;

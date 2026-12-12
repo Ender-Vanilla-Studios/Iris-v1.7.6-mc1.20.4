@@ -9,10 +9,10 @@ import net.fabricmc.loader.api.Version;
 import net.fabricmc.loader.api.VersionParsingException;
 import net.irisshaders.iris.config.IrisConfig;
 import net.irisshaders.iris.gl.shader.StandardMacros;
-import net.minecraft.client.Minecraft;
-import net.minecraft.network.chat.ClickEvent;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.text.ClickEvent;
+import net.minecraft.text.MutableText;
+import net.minecraft.text.Text;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.time.DateUtils;
@@ -170,7 +170,7 @@ public class UpdateChecker {
 		return Optional.empty();
 	}
 
-	public Optional<Component> getUpdateMessage() {
+	public Optional<Text> getUpdateMessage() {
 		if (shouldShowUpdateMessage) {
 			UpdateInfo info = getUpdateInfo();
 
@@ -178,17 +178,17 @@ public class UpdateChecker {
 				return Optional.empty();
 			}
 
-			String languageCode = Minecraft.getInstance().options.languageCode.toLowerCase(Locale.ROOT);
+			String languageCode = MinecraftClient.getInstance().options.language.toLowerCase(Locale.ROOT);
 			String originalText = info.updateInfo.containsKey(languageCode) ? info.updateInfo.get(languageCode) : info.updateInfo.get("en_us");
 			String[] textParts = originalText.split("\\{link}");
 			if (textParts.length > 1) {
-				MutableComponent component1 = Component.literal(textParts[0]);
-				MutableComponent component2 = Component.literal(textParts[1]);
-				MutableComponent link = Component.literal(usedIrisInstaller ? "the Iris Installer" : info.modHost).withStyle(arg -> arg.withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, usedIrisInstaller ? info.installer : info.modDownload)).withUnderlined(true));
+				MutableText component1 = Text.literal(textParts[0]);
+				MutableText component2 = Text.literal(textParts[1]);
+				MutableText link = Text.literal(usedIrisInstaller ? "the Iris Installer" : info.modHost).styled(arg -> arg.withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, usedIrisInstaller ? info.installer : info.modDownload)).withUnderline(true));
 				return Optional.of(component1.append(link).append(component2));
 			} else {
-				MutableComponent link = Component.literal(usedIrisInstaller ? "the Iris Installer" : info.modHost).withStyle(arg -> arg.withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, usedIrisInstaller ? info.installer : info.modDownload)).withUnderlined(true));
-				return Optional.of(Component.literal(textParts[0]).append(link));
+				MutableText link = Text.literal(usedIrisInstaller ? "the Iris Installer" : info.modHost).styled(arg -> arg.withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, usedIrisInstaller ? info.installer : info.modDownload)).withUnderline(true));
+				return Optional.of(Text.literal(textParts[0]).append(link));
 			}
 		} else {
 			return Optional.empty();

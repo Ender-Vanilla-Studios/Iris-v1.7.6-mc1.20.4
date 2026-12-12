@@ -1,9 +1,9 @@
 package net.irisshaders.iris.gl.program;
 
-import com.mojang.blaze3d.shaders.Program;
+import net.minecraft.client.gl.ShaderStage;
 
 public class IrisProgramTypes {
-	public static Program.Type GEOMETRY;
-	public static Program.Type TESS_CONTROL;
-	public static Program.Type TESS_EVAL;
+	public static ShaderStage.Type GEOMETRY;
+	public static ShaderStage.Type TESS_CONTROL;
+	public static ShaderStage.Type TESS_EVAL;
 }

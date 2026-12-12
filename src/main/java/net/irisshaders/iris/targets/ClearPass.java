@@ -2,7 +2,7 @@ package net.irisshaders.iris.targets;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.irisshaders.iris.gl.framebuffer.GlFramebuffer;
-import net.minecraft.client.Minecraft;
+import net.minecraft.client.MinecraftClient;
 import org.joml.Vector4f;
 
 import java.util.Objects;
@@ -34,7 +34,7 @@ public class ClearPass {
 		}
 
 		RenderSystem.clearColor(color.x, color.y, color.z, color.w);
-		RenderSystem.clear(clearFlags, Minecraft.ON_OSX);
+		RenderSystem.clear(clearFlags, MinecraftClient.IS_SYSTEM_MAC);
 	}
 
 	public GlFramebuffer getFramebuffer() {

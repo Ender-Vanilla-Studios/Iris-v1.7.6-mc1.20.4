@@ -1,19 +1,18 @@
 package net.irisshaders.batchedentityrendering.impl.ordering;
 
 import net.irisshaders.batchedentityrendering.impl.TransparencyType;
-import net.minecraft.client.renderer.RenderType;
-
+import net.minecraft.client.render.RenderLayer;
 import java.util.LinkedHashSet;
 import java.util.List;
 
 public class SimpleRenderOrderManager implements RenderOrderManager {
-	private final LinkedHashSet<RenderType> renderTypes;
+	private final LinkedHashSet<RenderLayer> renderTypes;
 
 	public SimpleRenderOrderManager() {
 		renderTypes = new LinkedHashSet<>();
 	}
 
-	public void begin(RenderType type) {
+	public void begin(RenderLayer type) {
 		renderTypes.add(type);
 	}
 
@@ -40,7 +39,7 @@ public class SimpleRenderOrderManager implements RenderOrderManager {
 
 	}
 
-	public List<RenderType> getRenderOrder() {
+	public List<RenderLayer> getRenderOrder() {
 		return List.copyOf(renderTypes);
 	}
 }

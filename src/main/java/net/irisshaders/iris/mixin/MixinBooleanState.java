@@ -11,26 +11,26 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(GlStateManager.BooleanState.class)
+@Mixin(GlStateManager.CapabilityTracker.class)
 public class MixinBooleanState implements BooleanStateExtended {
 	@Shadow
-	public boolean enabled;
+	private boolean state;
 	@Shadow
 	@Final
-	private int state;
+	private int cap;
 	@Unique
 	private boolean stateUnknown;
 
-	@Inject(method = "setEnabled", at = @At("HEAD"), cancellable = true)
+	@Inject(method = "setState", at = @At("HEAD"), cancellable = true)
 	private void iris$setUnknownState(boolean enable, CallbackInfo ci) {
 		if (stateUnknown) {
 			ci.cancel();
-			this.enabled = enable;
+			this.state = enable;
 			stateUnknown = false;
 			if (enable) {
-				GL11.glEnable(this.state);
+				GL11.glEnable(this.cap);
 			} else {
-				GL11.glDisable(this.state);
+				GL11.glDisable(this.cap);
 			}
 		}
 	}

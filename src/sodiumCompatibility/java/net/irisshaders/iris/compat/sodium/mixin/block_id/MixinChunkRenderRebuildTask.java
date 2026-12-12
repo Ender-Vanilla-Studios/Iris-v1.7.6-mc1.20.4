@@ -16,11 +16,11 @@ import me.jellysquid.mods.sodium.client.world.WorldSlice;
 import net.irisshaders.iris.compat.sodium.impl.block_context.ChunkBuildBuffersExt;
 import net.irisshaders.iris.shaderpack.materialmap.WorldRenderingSettings;
 import net.irisshaders.iris.vertices.ExtendedDataHelper;
-import net.minecraft.client.renderer.chunk.VisGraph;
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.block.LightBlock;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.FluidState;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.LightBlock;
+import net.minecraft.client.render.chunk.ChunkOcclusionDataBuilder;
+import net.minecraft.fluid.FluidState;
+import net.minecraft.util.math.BlockPos;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -35,29 +35,28 @@ public class MixinChunkRenderRebuildTask {
 	private final ChunkVertexEncoder.Vertex[] vertices = ChunkVertexEncoder.Vertex.uninitializedQuad();
 
 	@Inject(method = "execute(Lme/jellysquid/mods/sodium/client/render/chunk/compile/ChunkBuildContext;Lme/jellysquid/mods/sodium/client/util/task/CancellationToken;)Lme/jellysquid/mods/sodium/client/render/chunk/compile/ChunkBuildOutput;", at = @At(value = "INVOKE",
-		target = "net/minecraft/world/level/block/state/BlockState.getRenderShape()" +
-			"Lnet/minecraft/world/level/block/RenderShape;"),
+		target = "Lnet/minecraft/block/BlockState;getRenderType()Lnet/minecraft/block/BlockRenderType;"),
 		locals = LocalCapture.CAPTURE_FAILHARD)
 	private void iris$setLocalPos(ChunkBuildContext context,
 								  CancellationToken cancellationSource, CallbackInfoReturnable<ChunkBuildOutput> cir,
-								  BuiltSectionInfo.Builder renderData, VisGraph occluder, ChunkBuildBuffers buffers,
+								  BuiltSectionInfo.Builder renderData, ChunkOcclusionDataBuilder occluder, ChunkBuildBuffers buffers,
 								  BlockRenderCache cacheLocal,
-								  WorldSlice slice, int baseX, int baseY, int baseZ, int maxX, int maxY, int maxZ,
-								  BlockPos.MutableBlockPos pos, BlockPos.MutableBlockPos renderOffset, BlockRenderContext context2,
-								  int relY, int relZ, int relX, BlockState blockState) {
+								  WorldSlice slice, int minX, int minY, int minZ, int maxX, int maxY, int maxZ,
+								  BlockPos.Mutable pos, BlockPos.Mutable renderOffset, BlockRenderContext context2,
+								  int y, int z, int x, BlockState blockState) {
 		if (WorldRenderingSettings.INSTANCE.shouldVoxelizeLightBlocks() && blockState.getBlock() instanceof LightBlock) {
 			ChunkModelBuilder buildBuffers = buffers.get(DefaultMaterials.CUTOUT);
 			((ChunkBuildBuffersExt) buffers).iris$setLocalPos(0, 0, 0);
 			((ChunkBuildBuffersExt) buffers).iris$ignoreMidBlock(true);
-			((ChunkBuildBuffersExt) buffers).iris$setMaterialId(blockState, (short) 0, (byte) blockState.getLightEmission());
+			((ChunkBuildBuffersExt) buffers).iris$setMaterialId(blockState, (short) 0, (byte) blockState.getLuminance());
 			for (int i = 0; i < 4; i++) {
-				vertices[i].x = (float) ((relX & 15)) + 0.25f;
-				vertices[i].y = (float) ((relY & 15)) + 0.25f;
-				vertices[i].z = (float) ((relZ & 15)) + 0.25f;
+				vertices[i].x = (float) ((x & 15)) + 0.25f;
+				vertices[i].y = (float) ((y & 15)) + 0.25f;
+				vertices[i].z = (float) ((z & 15)) + 0.25f;
 				vertices[i].u = 0;
 				vertices[i].v = 0;
 				vertices[i].color = 0;
-				vertices[i].light = blockState.getLightEmission() << 4 | blockState.getLightEmission() << 20;
+				vertices[i].light = blockState.getLuminance() << 4 | blockState.getLuminance() << 20;
 			}
 			buildBuffers.getVertexBuffer(ModelQuadFacing.UNASSIGNED).push(vertices, DefaultMaterials.CUTOUT);
 			((ChunkBuildBuffersExt) buffers).iris$ignoreMidBlock(false);
@@ -65,40 +64,40 @@ public class MixinChunkRenderRebuildTask {
 		}
 
 		if (context.buffers instanceof ChunkBuildBuffersExt) {
-			((ChunkBuildBuffersExt) context.buffers).iris$setLocalPos(relX, relY, relZ);
+			((ChunkBuildBuffersExt) context.buffers).iris$setLocalPos(x & 15, y & 15, z & 15);
 		}
 	}
 
 	@Inject(method = "execute(Lme/jellysquid/mods/sodium/client/render/chunk/compile/ChunkBuildContext;Lme/jellysquid/mods/sodium/client/util/task/CancellationToken;)Lme/jellysquid/mods/sodium/client/render/chunk/compile/ChunkBuildOutput;", at = @At(value = "INVOKE",
-		target = "Lnet/minecraft/client/renderer/block/BlockModelShaper;getBlockModel(Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/client/resources/model/BakedModel;"), locals = LocalCapture.CAPTURE_FAILHARD)
+		target = "Lnet/minecraft/client/render/block/BlockModels;getModel(Lnet/minecraft/block/BlockState;)Lnet/minecraft/client/render/model/BakedModel;"), locals = LocalCapture.CAPTURE_FAILHARD)
 	private void iris$wrapGetBlockLayer(ChunkBuildContext context,
-										CancellationToken cancellationSource, CallbackInfoReturnable<ChunkBuildOutput> cir,
-										BuiltSectionInfo.Builder renderData, VisGraph occluder, ChunkBuildBuffers buffers,
-										BlockRenderCache cacheLocal,
-										WorldSlice slice, int baseX, int baseY, int baseZ, int maxX, int maxY, int maxZ,
-										BlockPos.MutableBlockPos pos, BlockPos.MutableBlockPos renderOffset, BlockRenderContext context2,
-										int relY, int relZ, int relX, BlockState blockState) {
+									  CancellationToken cancellationSource, CallbackInfoReturnable<ChunkBuildOutput> cir,
+									  BuiltSectionInfo.Builder renderData, ChunkOcclusionDataBuilder occluder, ChunkBuildBuffers buffers,
+									  BlockRenderCache cacheLocal,
+									  WorldSlice slice, int minX, int minY, int minZ, int maxX, int maxY, int maxZ,
+									  BlockPos.Mutable pos, BlockPos.Mutable renderOffset, BlockRenderContext context2,
+									  int y, int z, int x, BlockState blockState) {
 		if (context.buffers instanceof ChunkBuildBuffersExt) {
-			((ChunkBuildBuffersExt) context.buffers).iris$setMaterialId(blockState, ExtendedDataHelper.BLOCK_RENDER_TYPE, (byte) blockState.getLightEmission());
+			((ChunkBuildBuffersExt) context.buffers).iris$setMaterialId(blockState, ExtendedDataHelper.BLOCK_RENDER_TYPE, (byte) blockState.getLuminance());
 		}
 	}
 
 	@Inject(method = "execute(Lme/jellysquid/mods/sodium/client/render/chunk/compile/ChunkBuildContext;Lme/jellysquid/mods/sodium/client/util/task/CancellationToken;)Lme/jellysquid/mods/sodium/client/render/chunk/compile/ChunkBuildOutput;", at = @At(value = "INVOKE",
-		target = "Lme/jellysquid/mods/sodium/client/render/chunk/compile/pipeline/FluidRenderer;render(Lme/jellysquid/mods/sodium/client/world/WorldSlice;Lnet/minecraft/world/level/material/FluidState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;Lme/jellysquid/mods/sodium/client/render/chunk/compile/ChunkBuildBuffers;)V"), locals = LocalCapture.CAPTURE_FAILHARD)
+		target = "Lme/jellysquid/mods/sodium/client/render/chunk/compile/pipeline/FluidRenderer;render(Lme/jellysquid/mods/sodium/client/world/WorldSlice;Lnet/minecraft/fluid/FluidState;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/math/BlockPos;Lme/jellysquid/mods/sodium/client/render/chunk/compile/ChunkBuildBuffers;)V"), locals = LocalCapture.CAPTURE_FAILHARD)
 	private void iris$wrapGetFluidLayer(ChunkBuildContext context,
-										CancellationToken cancellationSource, CallbackInfoReturnable<ChunkBuildOutput> cir,
-										BuiltSectionInfo.Builder renderData, VisGraph occluder, ChunkBuildBuffers buffers,
-										BlockRenderCache cacheLocal,
-										WorldSlice slice, int baseX, int baseY, int baseZ, int maxX, int maxY, int maxZ,
-										BlockPos.MutableBlockPos pos, BlockPos.MutableBlockPos renderOffset, BlockRenderContext context2,
-										int relY, int relZ, int relX, BlockState blockState, FluidState fluidState) {
+									  CancellationToken cancellationSource, CallbackInfoReturnable<ChunkBuildOutput> cir,
+									  BuiltSectionInfo.Builder renderData, ChunkOcclusionDataBuilder occluder, ChunkBuildBuffers buffers,
+									  BlockRenderCache cacheLocal,
+									  WorldSlice slice, int minX, int minY, int minZ, int maxX, int maxY, int maxZ,
+									  BlockPos.Mutable pos, BlockPos.Mutable renderOffset, BlockRenderContext context2,
+									  int y, int z, int x, BlockState blockState, FluidState fluidState) {
 		if (context.buffers instanceof ChunkBuildBuffersExt) {
-			((ChunkBuildBuffersExt) context.buffers).iris$setMaterialId(fluidState.createLegacyBlock(), ExtendedDataHelper.FLUID_RENDER_TYPE, (byte) blockState.getLightEmission());
+			((ChunkBuildBuffersExt) context.buffers).iris$setMaterialId(fluidState.getBlockState(), ExtendedDataHelper.FLUID_RENDER_TYPE, (byte) blockState.getLuminance());
 		}
 	}
 
 	@Inject(method = "execute(Lme/jellysquid/mods/sodium/client/render/chunk/compile/ChunkBuildContext;Lme/jellysquid/mods/sodium/client/util/task/CancellationToken;)Lme/jellysquid/mods/sodium/client/render/chunk/compile/ChunkBuildOutput;",
-		at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/state/BlockState;hasBlockEntity()Z"))
+		at = @At(value = "INVOKE", target = "Lnet/minecraft/block/BlockState;hasBlockEntity()Z", ordinal = 1))
 	private void iris$resetContext(ChunkBuildContext buildContext, CancellationToken cancellationSource, CallbackInfoReturnable<ChunkBuildOutput> cir) {
 		if (buildContext.buffers instanceof ChunkBuildBuffersExt) {
 			((ChunkBuildBuffersExt) buildContext.buffers).iris$resetBlockContext();

@@ -2,8 +2,8 @@ package net.irisshaders.iris.mixin.texture;
 
 import net.irisshaders.iris.texture.format.TextureFormatLoader;
 import net.irisshaders.iris.texture.pbr.PBRTextureManager;
-import net.minecraft.client.renderer.texture.TextureManager;
-import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.client.texture.TextureManager;
+import net.minecraft.resource.ResourceManager;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -21,7 +21,7 @@ public class MixinTextureManager {
 		PBRTextureManager.INSTANCE.clear();
 	}
 
-	@Inject(method = "_dumpAllSheets(Ljava/nio/file/Path;)V", at = @At("RETURN"))
+	@Inject(method = "dumpDynamicTextures(Ljava/nio/file/Path;)V", at = @At("RETURN"))
 	private void iris$onInnerDumpTextures(Path path, CallbackInfo ci) {
 		PBRTextureManager.INSTANCE.dumpTextures(path);
 	}

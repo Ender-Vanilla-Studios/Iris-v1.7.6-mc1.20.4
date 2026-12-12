@@ -1,10 +1,10 @@
 package net.irisshaders.iris.mixin.bettermipmaps;
 
-import com.mojang.blaze3d.platform.NativeImage;
 import net.irisshaders.iris.helpers.ColorSRGB;
-import net.minecraft.client.renderer.texture.SpriteContents;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FastColor;
+import net.minecraft.client.texture.NativeImage;
+import net.minecraft.client.texture.SpriteContents;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.ColorHelper;
 import org.lwjgl.system.MemoryUtil;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Final;
@@ -31,7 +31,7 @@ public class MixinTextureAtlasSprite {
 	@Mutable
 	@Shadow
 	@Final
-	private NativeImage originalImage;
+	private NativeImage image;
 
 	/**
 	 * Fixes a common issue in image editing programs where fully transparent pixels are saved with fully black colors.
@@ -58,16 +58,16 @@ public class MixinTextureAtlasSprite {
 			long pPixel = ppPixel + (pixelIndex * 4L);
 
 			int color = MemoryUtil.memGetInt(pPixel);
-			int alpha = FastColor.ABGR32.alpha(color);
+			int alpha = ColorHelper.Abgr.getAlpha(color);
 
 			// Ignore all fully-transparent pixels for the purposes of computing an average color.
 			if (alpha != 0) {
 				float weight = (float) alpha;
 
 				// Make sure to convert to linear space so that we don't lose brightness.
-				r += ColorSRGB.srgbToLinear(FastColor.ABGR32.red(color)) * weight;
-				g += ColorSRGB.srgbToLinear(FastColor.ABGR32.green(color)) * weight;
-				b += ColorSRGB.srgbToLinear(FastColor.ABGR32.blue(color)) * weight;
+				r += ColorSRGB.srgbToLinear(ColorHelper.Abgr.getRed(color)) * weight;
+				g += ColorSRGB.srgbToLinear(ColorHelper.Abgr.getGreen(color)) * weight;
+				b += ColorSRGB.srgbToLinear(ColorHelper.Abgr.getBlue(color)) * weight;
 
 				totalWeight += weight;
 			}
@@ -90,7 +90,7 @@ public class MixinTextureAtlasSprite {
 			long pPixel = ppPixel + (pixelIndex * 4L);
 
 			int color = MemoryUtil.memGetInt(pPixel);
-			int alpha = FastColor.ABGR32.alpha(color);
+			int alpha = ColorHelper.Abgr.getAlpha(color);
 
 			// Replace the color values of pixels which are fully transparent, since they have no color data.
 			if (alpha == 0) {
@@ -100,12 +100,12 @@ public class MixinTextureAtlasSprite {
 	}
 
 	private static long getPointerRGBA(NativeImage nativeImage) {
-		if (nativeImage.format() != NativeImage.Format.RGBA) {
+		if (nativeImage.getFormat() != NativeImage.Format.RGBA) {
 			throw new IllegalArgumentException(String.format(Locale.ROOT,
-				"Tried to get pointer to RGBA pixel data on NativeImage of wrong format; have %s", nativeImage.format()));
+				"Tried to get pointer to RGBA pixel data on NativeImage of wrong format; have %s", nativeImage.getFormat()));
 		}
 
-		return nativeImage.pixels;
+		return nativeImage.pointer;
 	}
 
 	// While Fabric allows us to @Inject into the constructor here, that's just a specific detail of FabricMC's mixin
@@ -116,19 +116,19 @@ public class MixinTextureAtlasSprite {
 	// support Forge, since this works well on Fabric too, it's fine to ensure that the diff between Fabric and Forge
 	// can remain minimal. Being less dependent on specific details of Fabric is good, since it means we can be more
 	// cross-platform.
-	@Redirect(method = "<init>", at = @At(value = "FIELD", target = "Lnet/minecraft/client/renderer/texture/SpriteContents;originalImage:Lcom/mojang/blaze3d/platform/NativeImage;", opcode = Opcodes.PUTFIELD))
-	private void iris$beforeGenerateMipLevels(SpriteContents instance, NativeImage nativeImage, ResourceLocation resourceLocation) {
+	@Redirect(method = "<init>", at = @At(value = "FIELD", target = "Lnet/minecraft/client/texture/SpriteContents;image:Lnet/minecraft/client/texture/NativeImage;", opcode = Opcodes.PUTFIELD))
+	private void iris$beforeGenerateMipLevels(SpriteContents instance, NativeImage nativeImage, Identifier resourceLocation) {
 		// We're injecting after the "info" field has been set, so this is safe even though we're in a constructor.
 		if (resourceLocation.getPath().contains("leaves")) {
 			// Don't ruin the textures of leaves on fast graphics, since they're supposed to have black pixels
 			// apparently.
-			this.originalImage = nativeImage;
+			this.image = nativeImage;
 			return;
 		}
 
 
 		iris$fillInTransparentPixelColors(nativeImage);
 
-		this.originalImage = nativeImage;
+		this.image = nativeImage;
 	}
 }

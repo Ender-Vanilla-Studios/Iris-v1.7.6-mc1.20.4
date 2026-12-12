@@ -3,15 +3,15 @@ package net.irisshaders.iris.uniforms;
 import net.irisshaders.iris.gl.uniform.UniformHolder;
 import net.irisshaders.iris.gl.uniform.UniformUpdateFrequency;
 import net.irisshaders.iris.uniforms.transforms.SmoothedFloat;
-import net.minecraft.client.Minecraft;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
-import net.minecraft.tags.BiomeTags;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LightLayer;
-import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.registry.entry.RegistryEntry;
+import net.minecraft.registry.tag.BiomeTags;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.LightType;
+import net.minecraft.world.World;
+import net.minecraft.world.biome.Biome;
 import org.joml.Math;
 
 // These expressions are copied directly from BSL and Complementary.
@@ -19,13 +19,13 @@ import org.joml.Math;
 // TODO: Remove once custom uniforms are actually supported, this is just a temporary thing to get BSL & Complementary
 // mostly working under Iris.
 public class HardcodedCustomUniforms {
-	private static final Minecraft client = Minecraft.getInstance();
-	private static Holder<Biome> storedBiome;
+	private static final MinecraftClient client = MinecraftClient.getInstance();
+	private static RegistryEntry<Biome> storedBiome;
 
 	public static void addHardcodedCustomUniforms(UniformHolder holder, FrameUpdateNotifier updateNotifier) {
 		updateNotifier.addListener(() -> {
-			if (Minecraft.getInstance().level != null) {
-				storedBiome = Minecraft.getInstance().level.getBiome(Minecraft.getInstance().getCameraEntity().blockPosition());
+			if (MinecraftClient.getInstance().world != null) {
+				storedBiome = MinecraftClient.getInstance().world.getBiome(MinecraftClient.getInstance().getCameraEntity().getBlockPos());
 			} else {
 				storedBiome = null;
 			}
@@ -64,14 +64,14 @@ public class HardcodedCustomUniforms {
 				return 0;
 			} else {
 				// Easiest way to check for "swamp" on 1.19.
-				return storedBiome.is(BiomeTags.HAS_CLOSER_WATER_FOG) ? 1 : 0;
+				return storedBiome.isIn(BiomeTags.HAS_CLOSER_WATER_FOG) ? 1 : 0;
 			}
 		}, updateNotifier));
 		holder.uniform1f(UniformUpdateFrequency.PER_FRAME, "BiomeTemp", () -> {
 			if (storedBiome == null) {
 				return 0;
 			} else {
-				return storedBiome.value().getBaseTemperature();
+				return storedBiome.value().getTemperature();
 			}
 		});
 
@@ -95,15 +95,15 @@ public class HardcodedCustomUniforms {
 	}
 
 	private static float getBurnFactor() {
-		return Minecraft.getInstance().player.isOnFire() ? 1.0f : 0f;
+		return MinecraftClient.getInstance().player.isOnFire() ? 1.0f : 0f;
 	}
 
 	private static float getSneakFactor() {
-		return Minecraft.getInstance().player.isCrouching() ? 1.0f : 0f;
+		return MinecraftClient.getInstance().player.isInSneakingPose() ? 1.0f : 0f;
 	}
 
 	private static float getHurtFactor() {
-		Player player = Minecraft.getInstance().player;
+		PlayerEntity player = MinecraftClient.getInstance().player;
 		return player.hurtTime > 0 || player.deathTime > 0 ? 0.4f : 0f;
 	}
 
@@ -119,15 +119,15 @@ public class HardcodedCustomUniforms {
 	}
 
 	private static float getEyeSkyBrightness() {
-		if (client.cameraEntity == null || client.level == null) {
+		if (client.cameraEntity == null || client.world == null) {
 			return 0;
 		}
 
-		Vec3 feet = client.cameraEntity.position();
-		Vec3 eyes = new Vec3(feet.x, client.cameraEntity.getEyeY(), feet.z);
-		BlockPos eyeBlockPos = BlockPos.containing(eyes);
+		Vec3d feet = client.cameraEntity.getPos();
+		Vec3d eyes = new Vec3d(feet.x, client.cameraEntity.getEyeY(), feet.z);
+		BlockPos eyeBlockPos = BlockPos.ofFloored(eyes);
 
-		int skyLight = client.level.getBrightness(LightLayer.SKY, eyeBlockPos);
+		int skyLight = client.world.getLightLevel(LightType.SKY, eyeBlockPos);
 
 		return skyLight * 16;
 	}
@@ -156,9 +156,9 @@ public class HardcodedCustomUniforms {
 	}
 
 	private static int getWorldDayTime() {
-		Level level = Minecraft.getInstance().level;
-		long timeOfDay = level.getDayTime();
-		long dayTime = level.dimensionType().fixedTime().orElse(timeOfDay % 24000L);
+		World level = MinecraftClient.getInstance().world;
+		long timeOfDay = level.getTimeOfDay();
+		long dayTime = level.getDimension().fixedTime().orElse(timeOfDay % 24000L);
 
 		return (int) dayTime;
 	}
@@ -183,7 +183,7 @@ public class HardcodedCustomUniforms {
 		if (storedBiome == null) {
 			return 0;
 		}
-		Biome.Precipitation precipitation = storedBiome.value().getPrecipitationAt(Minecraft.getInstance().cameraEntity.blockPosition());
+		Biome.Precipitation precipitation = storedBiome.value().getPrecipitation(MinecraftClient.getInstance().cameraEntity.getBlockPos());
 		return switch (precipitation) {
 			case RAIN -> 1;
 			case SNOW -> 2;

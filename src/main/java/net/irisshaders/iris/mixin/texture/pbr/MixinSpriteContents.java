@@ -2,7 +2,7 @@ package net.irisshaders.iris.mixin.texture.pbr;
 
 import net.irisshaders.iris.texture.pbr.PBRSpriteHolder;
 import net.irisshaders.iris.texture.pbr.SpriteContentsExtension;
-import net.minecraft.client.renderer.texture.SpriteContents;
+import net.minecraft.client.texture.SpriteContents;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;

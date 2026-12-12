@@ -1,8 +1,8 @@
 package net.irisshaders.iris.mixin;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import net.irisshaders.iris.api.v0.IrisApi;
-import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.util.math.MatrixStack;
 import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -29,45 +29,45 @@ public class MixinModelViewBobbing {
 	@Unique
 	private boolean areShadersOn;
 
-	@Inject(method = "renderLevel", at = @At("HEAD"))
-	private void iris$saveShadersOn(float pGameRenderer0, long pLong1, PoseStack pPoseStack2, CallbackInfo ci) {
+	@Inject(method = "renderWorld", at = @At("HEAD"))
+	private void iris$saveShadersOn(float pGameRenderer0, long pLong1, MatrixStack pPoseStack2, CallbackInfo ci) {
 		areShadersOn = IrisApi.getInstance().isShaderPackInUse();
 	}
 
-	@ModifyArg(method = "renderLevel", index = 0,
+	@ModifyArg(method = "renderWorld", index = 0,
 		at = @At(value = "INVOKE",
-			target = "Lnet/minecraft/client/renderer/GameRenderer;bobHurt(Lcom/mojang/blaze3d/vertex/PoseStack;F)V"))
-	private PoseStack iris$separateViewBobbing(PoseStack stack) {
+			target = "Lnet/minecraft/client/render/GameRenderer;tiltViewWhenHurt(Lnet/minecraft/client/util/math/MatrixStack;F)V"))
+	private MatrixStack iris$separateViewBobbing(MatrixStack stack) {
 		if (!areShadersOn) return stack;
 
-		stack.pushPose();
-		stack.last().pose().identity();
+		stack.push();
+		stack.peek().getPositionMatrix().identity();
 
 		return stack;
 	}
 
-	@Redirect(method = "renderLevel",
+	@Redirect(method = "renderWorld",
 		at = @At(value = "INVOKE",
-			target = "Lcom/mojang/blaze3d/vertex/PoseStack;last()Lcom/mojang/blaze3d/vertex/PoseStack$Pose;"),
+			target = "Lnet/minecraft/client/util/math/MatrixStack;peek()Lnet/minecraft/client/util/math/MatrixStack$Entry;"),
 		slice = @Slice(from = @At(value = "INVOKE",
-			target = "Lnet/minecraft/client/renderer/GameRenderer;bobHurt(Lcom/mojang/blaze3d/vertex/PoseStack;F)V"), to = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/GameRenderer;resetProjectionMatrix(Lorg/joml/Matrix4f;)V")))
-	private PoseStack.Pose iris$saveBobbing(PoseStack stack) {
-		if (!areShadersOn) return stack.last();
+			target = "Lnet/minecraft/client/render/GameRenderer;tiltViewWhenHurt(Lnet/minecraft/client/util/math/MatrixStack;F)V"), to = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/GameRenderer;loadProjectionMatrix(Lorg/joml/Matrix4f;)V")))
+	private MatrixStack.Entry iris$saveBobbing(MatrixStack stack) {
+		if (!areShadersOn) return stack.peek();
 
-		bobbingEffectsModel = new Matrix4f(stack.last().pose());
+		bobbingEffectsModel = new Matrix4f(stack.peek().getPositionMatrix());
 
-		stack.popPose();
+		stack.pop();
 
-		return stack.last();
+		return stack.peek();
 	}
 
-	@Inject(method = "renderLevel",
+	@Inject(method = "renderWorld",
 		at = @At(value = "INVOKE",
-			target = "Lnet/minecraft/client/renderer/GameRenderer;resetProjectionMatrix(Lorg/joml/Matrix4f;)V"))
-	private void iris$applyBobbingToModelView(float tickDelta, long limitTime, PoseStack matrix, CallbackInfo ci) {
+			target = "Lnet/minecraft/client/render/GameRenderer;loadProjectionMatrix(Lorg/joml/Matrix4f;)V"))
+	private void iris$applyBobbingToModelView(float tickDelta, long limitTime, MatrixStack matrix, CallbackInfo ci) {
 		if (!areShadersOn) return;
 
-		matrix.last().pose().mul(bobbingEffectsModel);
+		matrix.peek().getPositionMatrix().mul(bobbingEffectsModel);
 
 		bobbingEffectsModel = null;
 	}

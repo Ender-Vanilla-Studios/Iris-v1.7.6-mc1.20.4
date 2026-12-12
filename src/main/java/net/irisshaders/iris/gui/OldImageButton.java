@@ -3,15 +3,15 @@ package net.irisshaders.iris.gui;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.network.chat.CommonComponents;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.screen.ScreenTexts;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 
 @Environment(EnvType.CLIENT)
-public class OldImageButton extends Button {
-	protected final ResourceLocation resourceLocation;
+public class OldImageButton extends ButtonWidget {
+	protected final Identifier resourceLocation;
 	protected final int xTexStart;
 	protected final int yTexStart;
 	protected final int yDiffTex;
@@ -19,7 +19,7 @@ public class OldImageButton extends Button {
 	protected final int textureHeight;
 
 	public OldImageButton(
-		int pImageButton0, int pInt1, int pInt2, int pInt3, int pInt4, int pInt5, ResourceLocation pResourceLocation6, Button.OnPress pButton$OnPress7
+		int pImageButton0, int pInt1, int pInt2, int pInt3, int pInt4, int pInt5, Identifier pResourceLocation6, ButtonWidget.PressAction pButton$OnPress7
 	) {
 		this(pImageButton0, pInt1, pInt2, pInt3, pInt4, pInt5, pInt3, pResourceLocation6, 256, 256, pButton$OnPress7);
 	}
@@ -32,8 +32,8 @@ public class OldImageButton extends Button {
 		int pInt4,
 		int pInt5,
 		int pInt6,
-		ResourceLocation pResourceLocation7,
-		Button.OnPress pButton$OnPress8
+		Identifier pResourceLocation7,
+		ButtonWidget.PressAction pButton$OnPress8
 	) {
 		this(pImageButton0, pInt1, pInt2, pInt3, pInt4, pInt5, pInt6, pResourceLocation7, 256, 256, pButton$OnPress8);
 	}
@@ -46,12 +46,12 @@ public class OldImageButton extends Button {
 		int pInt4,
 		int pInt5,
 		int pInt6,
-		ResourceLocation pResourceLocation7,
+		Identifier pResourceLocation7,
 		int pInt8,
 		int pInt9,
-		Button.OnPress pButton$OnPress10
+		ButtonWidget.PressAction pButton$OnPress10
 	) {
-		this(pImageButton0, pInt1, pInt2, pInt3, pInt4, pInt5, pInt6, pResourceLocation7, pInt8, pInt9, pButton$OnPress10, CommonComponents.EMPTY);
+		this(pImageButton0, pInt1, pInt2, pInt3, pInt4, pInt5, pInt6, pResourceLocation7, pInt8, pInt9, pButton$OnPress10, ScreenTexts.EMPTY);
 	}
 
 	public OldImageButton(
@@ -62,13 +62,13 @@ public class OldImageButton extends Button {
 		int pInt4,
 		int pInt5,
 		int pInt6,
-		ResourceLocation pResourceLocation7,
+		Identifier pResourceLocation7,
 		int pInt8,
 		int pInt9,
-		Button.OnPress pButton$OnPress10,
-		Component pComponent11
+		ButtonWidget.PressAction pButton$OnPress10,
+		Text pComponent11
 	) {
-		super(pImageButton0, pInt1, pInt2, pInt3, pComponent11, pButton$OnPress10, DEFAULT_NARRATION);
+		super(pImageButton0, pInt1, pInt2, pInt3, pComponent11, pButton$OnPress10, DEFAULT_NARRATION_SUPPLIER);
 		this.textureWidth = pInt8;
 		this.textureHeight = pInt9;
 		this.xTexStart = pInt4;
@@ -78,7 +78,7 @@ public class OldImageButton extends Button {
 	}
 
 	@Override
-	public void renderWidget(GuiGraphics pImageButton0, int pInt1, int pInt2, float pFloat3) {
+	public void renderWidget(DrawContext pImageButton0, int pInt1, int pInt2, float pFloat3) {
 		this.renderTexture(
 			pImageButton0,
 			this.resourceLocation,
@@ -95,8 +95,8 @@ public class OldImageButton extends Button {
 	}
 
 	public void renderTexture(
-		GuiGraphics pAbstractWidget0,
-		ResourceLocation pResourceLocation1,
+		DrawContext pAbstractWidget0,
+		Identifier pResourceLocation1,
 		int pInt2,
 		int pInt3,
 		int pInt4,
@@ -108,13 +108,13 @@ public class OldImageButton extends Button {
 		int pInt10
 	) {
 		int lvInt12 = pInt5;
-		if (!this.isActive()) {
+		if (!this.isNarratable()) {
 			lvInt12 = pInt5 + pInt6 * 2;
-		} else if (this.isHoveredOrFocused()) {
+		} else if (this.isSelected()) {
 			lvInt12 = pInt5 + pInt6;
 		}
 
 		RenderSystem.enableDepthTest();
-		pAbstractWidget0.blit(pResourceLocation1, pInt2, pInt3, (float) pInt4, (float) lvInt12, pInt7, pInt8, pInt9, pInt10);
+		pAbstractWidget0.drawTexture(pResourceLocation1, pInt2, pInt3, (float) pInt4, (float) lvInt12, pInt7, pInt8, pInt9, pInt10);
 	}
 }

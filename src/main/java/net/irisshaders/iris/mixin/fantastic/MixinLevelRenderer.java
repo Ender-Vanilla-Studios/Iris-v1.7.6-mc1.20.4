@@ -1,19 +1,19 @@
 package net.irisshaders.iris.mixin.fantastic;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.fantastic.ParticleRenderingPhase;
 import net.irisshaders.iris.fantastic.PhasedParticleEngine;
 import net.irisshaders.iris.pipeline.WorldRenderingPipeline;
 import net.irisshaders.iris.shaderpack.properties.ParticleRenderingSettings;
-import net.minecraft.client.Camera;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.particle.ParticleEngine;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderBuffers;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.particle.ParticleManager;
+import net.minecraft.client.render.BufferBuilderStorage;
+import net.minecraft.client.render.Camera;
+import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.WorldRenderer;
+import net.minecraft.client.util.math.MatrixStack;
 import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -28,45 +28,45 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * <p>
  * See the comments in {@link MixinParticleEngine} for more details.
  */
-@Mixin(LevelRenderer.class)
+@Mixin(WorldRenderer.class)
 public class MixinLevelRenderer {
 	@Shadow
 	@Final
-	private Minecraft minecraft;
+	private MinecraftClient client;
 
 	@Shadow
-	private RenderBuffers renderBuffers;
+	private BufferBuilderStorage bufferBuilders;
 
-	@Inject(method = "renderLevel", at = @At("HEAD"))
-	private void iris$resetParticleManagerPhase(PoseStack poseStack, float f, long l, boolean bl, Camera camera, GameRenderer gameRenderer, LightTexture lightTexture, Matrix4f projectionMatrix, CallbackInfo ci) {
-		((PhasedParticleEngine) minecraft.particleEngine).setParticleRenderingPhase(ParticleRenderingPhase.EVERYTHING);
+	@Inject(method = "render", at = @At("HEAD"))
+	private void iris$resetParticleManagerPhase(MatrixStack poseStack, float f, long l, boolean bl, Camera camera, GameRenderer gameRenderer, LightmapTextureManager lightTexture, Matrix4f projectionMatrix, CallbackInfo ci) {
+		((PhasedParticleEngine) client.particleManager).setParticleRenderingPhase(ParticleRenderingPhase.EVERYTHING);
 	}
 
-	@Inject(method = "renderLevel", at = @At(value = "CONSTANT", args = "stringValue=entities"))
-	private void iris$renderOpaqueParticles(PoseStack poseStack, float f, long l, boolean bl, Camera camera, GameRenderer gameRenderer, LightTexture lightTexture, Matrix4f projectionMatrix, CallbackInfo ci) {
-		minecraft.getProfiler().popPush("opaque_particles");
+	@Inject(method = "render", at = @At(value = "CONSTANT", args = "stringValue=entities"))
+	private void iris$renderOpaqueParticles(MatrixStack poseStack, float f, long l, boolean bl, Camera camera, GameRenderer gameRenderer, LightmapTextureManager lightTexture, Matrix4f projectionMatrix, CallbackInfo ci) {
+		client.getProfiler().swap("opaque_particles");
 
-		MultiBufferSource.BufferSource bufferSource = renderBuffers.bufferSource();
+		VertexConsumerProvider.Immediate bufferSource = bufferBuilders.getEntityVertexConsumers();
 
 		ParticleRenderingSettings settings = getRenderingSettings();
 
 		if (settings == ParticleRenderingSettings.BEFORE) {
-			minecraft.particleEngine.render(poseStack, bufferSource, lightTexture, camera, f);
+			client.particleManager.renderParticles(poseStack, bufferSource, lightTexture, camera, f);
 		} else if (settings == ParticleRenderingSettings.MIXED) {
-			((PhasedParticleEngine) minecraft.particleEngine).setParticleRenderingPhase(ParticleRenderingPhase.OPAQUE);
-			minecraft.particleEngine.render(poseStack, bufferSource, lightTexture, camera, f);
+			((PhasedParticleEngine) client.particleManager).setParticleRenderingPhase(ParticleRenderingPhase.OPAQUE);
+			client.particleManager.renderParticles(poseStack, bufferSource, lightTexture, camera, f);
 		}
 	}
 
-	@Redirect(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/particle/ParticleEngine;render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;Lnet/minecraft/client/renderer/LightTexture;Lnet/minecraft/client/Camera;F)V"))
-	private void iris$renderTranslucentAfterDeferred(ParticleEngine instance, PoseStack poseStack, MultiBufferSource.BufferSource bufferSource, LightTexture lightTexture, Camera camera, float f) {
+	@Redirect(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/particle/ParticleManager;renderParticles(Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider$Immediate;Lnet/minecraft/client/render/LightmapTextureManager;Lnet/minecraft/client/render/Camera;F)V"))
+	private void iris$renderTranslucentAfterDeferred(ParticleManager instance, MatrixStack poseStack, VertexConsumerProvider.Immediate bufferSource, LightmapTextureManager lightTexture, Camera camera, float f) {
 		ParticleRenderingSettings settings = getRenderingSettings();
 
 		if (settings == ParticleRenderingSettings.AFTER) {
-			minecraft.particleEngine.render(poseStack, bufferSource, lightTexture, camera, f);
+			client.particleManager.renderParticles(poseStack, bufferSource, lightTexture, camera, f);
 		} else if (settings == ParticleRenderingSettings.MIXED) {
-			((PhasedParticleEngine) minecraft.particleEngine).setParticleRenderingPhase(ParticleRenderingPhase.TRANSLUCENT);
-			minecraft.particleEngine.render(poseStack, bufferSource, lightTexture, camera, f);
+			((PhasedParticleEngine) client.particleManager).setParticleRenderingPhase(ParticleRenderingPhase.TRANSLUCENT);
+			client.particleManager.renderParticles(poseStack, bufferSource, lightTexture, camera, f);
 		}
 	}
 

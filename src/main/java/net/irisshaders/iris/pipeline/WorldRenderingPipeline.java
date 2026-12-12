@@ -11,8 +11,7 @@ import net.irisshaders.iris.shaderpack.properties.ParticleRenderingSettings;
 import net.irisshaders.iris.shaderpack.texture.TextureStage;
 import net.irisshaders.iris.targets.RenderTargetStateListener;
 import net.irisshaders.iris.uniforms.FrameUpdateNotifier;
-import net.minecraft.client.Camera;
-
+import net.minecraft.client.render.Camera;
 import java.util.List;
 import java.util.OptionalInt;
 

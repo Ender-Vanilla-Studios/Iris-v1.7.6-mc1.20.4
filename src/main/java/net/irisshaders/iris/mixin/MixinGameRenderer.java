@@ -1,9 +1,7 @@
 package net.irisshaders.iris.mixin;
 
 import com.google.common.collect.Lists;
-import com.mojang.blaze3d.platform.GlUtil;
-import com.mojang.blaze3d.shaders.Program;
-import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.platform.GlDebugInfo;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.api.v0.IrisApi;
 import net.irisshaders.iris.gl.program.IrisProgramTypes;
@@ -13,14 +11,16 @@ import net.irisshaders.iris.pipeline.WorldRenderingPhase;
 import net.irisshaders.iris.pipeline.WorldRenderingPipeline;
 import net.irisshaders.iris.pipeline.programs.ShaderKey;
 import net.irisshaders.iris.shadows.ShadowRenderer;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.ItemInHandRenderer;
-import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
-import net.minecraft.client.renderer.RenderBuffers;
-import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.gl.ShaderStage;
+import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.render.BufferBuilderStorage;
+import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.render.VertexConsumerProvider.Immediate;
+import net.minecraft.client.render.item.HeldItemRenderer;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.resource.ResourceManager;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -36,8 +36,8 @@ public class MixinGameRenderer {
 	@Shadow
 	private boolean renderHand;
 
-	@Inject(method = "getPositionShader", at = @At("HEAD"), cancellable = true)
-	private static void iris$overridePositionShader(CallbackInfoReturnable<ShaderInstance> cir) {
+	@Inject(method = "getPositionProgram", at = @At("HEAD"), cancellable = true)
+	private static void iris$overridePositionShader(CallbackInfoReturnable<ShaderProgram> cir) {
 		if (isSky()) {
 			override(ShaderKey.SKY_BASIC, cir);
 		} else if (ShadowRenderer.ACTIVE) {
@@ -47,8 +47,8 @@ public class MixinGameRenderer {
 		}
 	}
 
-	@Inject(method = "getPositionColorShader", at = @At("HEAD"), cancellable = true)
-	private static void iris$overridePositionColorShader(CallbackInfoReturnable<ShaderInstance> cir) {
+	@Inject(method = "getPositionColorProgram", at = @At("HEAD"), cancellable = true)
+	private static void iris$overridePositionColorShader(CallbackInfoReturnable<ShaderProgram> cir) {
 		if (isSky()) {
 			override(ShaderKey.SKY_BASIC_COLOR, cir);
 		} else if (ShadowRenderer.ACTIVE) {
@@ -58,8 +58,8 @@ public class MixinGameRenderer {
 		}
 	}
 
-	@Inject(method = "getPositionTexShader", at = @At("HEAD"), cancellable = true)
-	private static void iris$overridePositionTexShader(CallbackInfoReturnable<ShaderInstance> cir) {
+	@Inject(method = "getPositionTexProgram", at = @At("HEAD"), cancellable = true)
+	private static void iris$overridePositionTexShader(CallbackInfoReturnable<ShaderProgram> cir) {
 		if (isSky()) {
 			override(ShaderKey.SKY_TEXTURED, cir);
 		} else if (ShadowRenderer.ACTIVE) {
@@ -69,8 +69,8 @@ public class MixinGameRenderer {
 		}
 	}
 
-	@Inject(method = {"getPositionTexColorShader", "getPositionColorTexShader"}, at = @At("HEAD"), cancellable = true)
-	private static void iris$overridePositionTexColorShader(CallbackInfoReturnable<ShaderInstance> cir) {
+	@Inject(method = "getPositionTexColorProgram", at = @At("HEAD"), cancellable = true)
+	private static void iris$overridePositionTexColorShader(CallbackInfoReturnable<ShaderProgram> cir) {
 		if (isSky()) {
 			override(ShaderKey.SKY_TEXTURED_COLOR, cir);
 		} else if (ShadowRenderer.ACTIVE) {
@@ -83,9 +83,9 @@ public class MixinGameRenderer {
 	//TODO: check cloud phase
 
 	@Inject(method = {
-		"getParticleShader"
+		"getParticleProgram"
 	}, at = @At("HEAD"), cancellable = true)
-	private static void iris$overrideParticleShader(CallbackInfoReturnable<ShaderInstance> cir) {
+	private static void iris$overrideParticleShader(CallbackInfoReturnable<ShaderProgram> cir) {
 		if (isPhase(WorldRenderingPhase.RAIN_SNOW)) {
 			override(ShaderKey.WEATHER, cir);
 		} else if (ShadowRenderer.ACTIVE) {
@@ -95,8 +95,8 @@ public class MixinGameRenderer {
 		}
 	}
 
-	@Inject(method = "getPositionTexColorNormalShader", at = @At("HEAD"), cancellable = true)
-	private static void iris$overridePositionTexColorNormalShader(CallbackInfoReturnable<ShaderInstance> cir) {
+	@Inject(method = "getPositionTexColorNormalProgram", at = @At("HEAD"), cancellable = true)
+	private static void iris$overridePositionTexColorNormalShader(CallbackInfoReturnable<ShaderProgram> cir) {
 		if (ShadowRenderer.ACTIVE) {
 			override(ShaderKey.SHADOW_CLOUDS, cir);
 		} else if (shouldOverrideShaders()) {
@@ -104,8 +104,8 @@ public class MixinGameRenderer {
 		}
 	}
 
-	@Inject(method = "getRendertypeSolidShader", at = @At("HEAD"), cancellable = true)
-	private static void iris$overrideSolidShader(CallbackInfoReturnable<ShaderInstance> cir) {
+	@Inject(method = "getRenderTypeSolidProgram", at = @At("HEAD"), cancellable = true)
+	private static void iris$overrideSolidShader(CallbackInfoReturnable<ShaderProgram> cir) {
 		if (ShadowRenderer.ACTIVE) {
 			// TODO: Wrong program
 			override(ShaderKey.SHADOW_TERRAIN_CUTOUT, cir);
@@ -117,10 +117,10 @@ public class MixinGameRenderer {
 	}
 
 	@Inject(method = {
-		"getRendertypeCutoutShader",
-		"getRendertypeCutoutMippedShader"
+		"getRenderTypeCutoutProgram",
+		"getRenderTypeCutoutMippedProgram"
 	}, at = @At("HEAD"), cancellable = true)
-	private static void iris$overrideCutoutShader(CallbackInfoReturnable<ShaderInstance> cir) {
+	private static void iris$overrideCutoutShader(CallbackInfoReturnable<ShaderProgram> cir) {
 		if (ShadowRenderer.ACTIVE) {
 			override(ShaderKey.SHADOW_TERRAIN_CUTOUT, cir);
 		} else if (isBlockEntities() || isEntities()) {
@@ -131,12 +131,12 @@ public class MixinGameRenderer {
 	}
 
 	@Inject(method = {
-		"getRendertypeTranslucentShader",
-		"getRendertypeTranslucentNoCrumblingShader",
-		"getRendertypeTranslucentMovingBlockShader",
-		"getRendertypeTripwireShader"
+		"getRenderTypeTranslucentProgram",
+		"getRenderTypeTranslucentProgram",
+		"getRenderTypeTranslucentMovingBlockProgram",
+		"getRenderTypeTripwireProgram"
 	}, at = @At("HEAD"), cancellable = true)
-	private static void iris$overrideTranslucentShader(CallbackInfoReturnable<ShaderInstance> cir) {
+	private static void iris$overrideTranslucentShader(CallbackInfoReturnable<ShaderProgram> cir) {
 		if (ShadowRenderer.ACTIVE) {
 			override(ShaderKey.SHADOW_TERRAIN_CUTOUT, cir);
 		} else if (isBlockEntities() || isEntities()) {
@@ -149,14 +149,14 @@ public class MixinGameRenderer {
 	// TODO: getPositionColorLightmapShader
 
 	@Inject(method = {
-		"getRendertypeEntityCutoutShader",
-		"getRendertypeEntityCutoutNoCullShader",
-		"getRendertypeEntityCutoutNoCullZOffsetShader",
-		"getRendertypeEntityDecalShader",
-		"getRendertypeEntitySmoothCutoutShader",
-		"getRendertypeArmorCutoutNoCullShader"
+		"getRenderTypeEntityCutoutProgram",
+		"getRenderTypeEntityCutoutNoNullProgram",
+		"getRenderTypeEntityCutoutNoNullZOffsetProgram",
+		"getRenderTypeEntityDecalProgram",
+		"getRenderTypeEntitySmoothCutoutProgram",
+		"getRenderTypeArmorCutoutNoCullProgram"
 	}, at = @At("HEAD"), cancellable = true)
-	private static void iris$overrideEntityCutoutShader(CallbackInfoReturnable<ShaderInstance> cir) {
+	private static void iris$overrideEntityCutoutShader(CallbackInfoReturnable<ShaderProgram> cir) {
 		if (ShadowRenderer.ACTIVE) {
 			override(ShaderKey.SHADOW_ENTITIES_CUTOUT, cir);
 		} else if (HandRenderer.INSTANCE.isActive()) {
@@ -171,13 +171,13 @@ public class MixinGameRenderer {
 	// TODO: getPositionTexLightmapColorShader
 
 	@Inject(method = {
-		"getRendertypeEntityTranslucentShader",
-		"getRendertypeEntityTranslucentCullShader",
-		"getRendertypeItemEntityTranslucentCullShader",
-		"getRendertypeBreezeWindShader",
-		"getRendertypeEntityNoOutlineShader"
+		"getRenderTypeEntityTranslucentProgram",
+		"getRenderTypeEntityTranslucentCullProgram",
+		"getRenderTypeItemEntityTranslucentCullProgram",
+		"getRenderTypeBreezeWindProgram",
+		"getRenderTypeEntityNoOutlineProgram"
 	}, at = @At("HEAD"), cancellable = true)
-	private static void iris$overrideEntityTranslucentShader(CallbackInfoReturnable<ShaderInstance> cir) {
+	private static void iris$overrideEntityTranslucentShader(CallbackInfoReturnable<ShaderProgram> cir) {
 		if (ShadowRenderer.ACTIVE) {
 			override(ShaderKey.SHADOW_ENTITIES_CUTOUT, cir);
 		} else if (HandRenderer.INSTANCE.isActive()) {
@@ -190,10 +190,10 @@ public class MixinGameRenderer {
 	}
 
 	@Inject(method = {
-		"getRendertypeEnergySwirlShader",
-		"getRendertypeEntityShadowShader"
+		"getRenderTypeEnergySwirlProgram",
+		"getRenderTypeEntityShadowProgram"
 	}, at = @At("HEAD"), cancellable = true)
-	private static void iris$overrideEnergySwirlShadowShader(CallbackInfoReturnable<ShaderInstance> cir) {
+	private static void iris$overrideEnergySwirlShadowShader(CallbackInfoReturnable<ShaderProgram> cir) {
 		if (ShadowRenderer.ACTIVE) {
 			override(ShaderKey.SHADOW_ENTITIES_CUTOUT, cir);
 		} else if (HandRenderer.INSTANCE.isActive()) {
@@ -206,24 +206,24 @@ public class MixinGameRenderer {
 	}
 
 	@Inject(method = {
-		"getRendertypeGlintShader",
-		"getRendertypeGlintDirectShader",
-		"getRendertypeGlintTranslucentShader",
-		"getRendertypeArmorGlintShader",
-		"getRendertypeEntityGlintDirectShader",
-		"getRendertypeEntityGlintShader",
-		"getRendertypeArmorEntityGlintShader"
+		"getRenderTypeGlintProgram",
+		"getRenderTypeGlintDirectProgram",
+		"getRenderTypeGlintTranslucentProgram",
+		"getRenderTypeArmorGlintProgram",
+		"getRenderTypeEntityGlintDirectProgram",
+		"getRenderTypeEntityGlintProgram",
+		"getRenderTypeArmorEntityGlintProgram"
 	}, at = @At("HEAD"), cancellable = true)
-	private static void iris$overrideGlintShader(CallbackInfoReturnable<ShaderInstance> cir) {
+	private static void iris$overrideGlintShader(CallbackInfoReturnable<ShaderProgram> cir) {
 		if (shouldOverrideShaders()) {
 			override(ShaderKey.GLINT, cir);
 		}
 	}
 
 	@Inject(method = {
-		"getRendertypeEntitySolidShader"
+		"getRenderTypeEntitySolidProgram"
 	}, at = @At("HEAD"), cancellable = true)
-	private static void iris$overrideEntitySolidDiffuseShader(CallbackInfoReturnable<ShaderInstance> cir) {
+	private static void iris$overrideEntitySolidDiffuseShader(CallbackInfoReturnable<ShaderProgram> cir) {
 		if (ShadowRenderer.ACTIVE) {
 			override(ShaderKey.SHADOW_ENTITIES_CUTOUT, cir);
 		} else if (HandRenderer.INSTANCE.isActive()) {
@@ -236,9 +236,9 @@ public class MixinGameRenderer {
 	}
 
 	@Inject(method = {
-		"getRendertypeWaterMaskShader"
+		"getRenderTypeWaterMaskProgram"
 	}, at = @At("HEAD"), cancellable = true)
-	private static void iris$overrideEntitySolidShader(CallbackInfoReturnable<ShaderInstance> cir) {
+	private static void iris$overrideEntitySolidShader(CallbackInfoReturnable<ShaderProgram> cir) {
 		if (ShadowRenderer.ACTIVE) {
 			override(ShaderKey.SHADOW_ENTITIES_CUTOUT, cir);
 		} else if (HandRenderer.INSTANCE.isActive()) {
@@ -250,8 +250,8 @@ public class MixinGameRenderer {
 		}
 	}
 
-	@Inject(method = "getRendertypeBeaconBeamShader", at = @At("HEAD"), cancellable = true)
-	private static void iris$overrideBeaconBeamShader(CallbackInfoReturnable<ShaderInstance> cir) {
+	@Inject(method = "getRenderTypeBeaconBeamProgram", at = @At("HEAD"), cancellable = true)
+	private static void iris$overrideBeaconBeamShader(CallbackInfoReturnable<ShaderProgram> cir) {
 		if (ShadowRenderer.ACTIVE) {
 			override(ShaderKey.SHADOW_BEACON_BEAM, cir);
 		} else if (shouldOverrideShaders()) {
@@ -259,17 +259,17 @@ public class MixinGameRenderer {
 		}
 	}
 
-	@Inject(method = "getRendertypeEntityAlphaShader", at = @At("HEAD"), cancellable = true)
-	private static void iris$overrideEntityAlphaShader(CallbackInfoReturnable<ShaderInstance> cir) {
+	@Inject(method = "getRenderTypeEntityAlphaProgram", at = @At("HEAD"), cancellable = true)
+	private static void iris$overrideEntityAlphaShader(CallbackInfoReturnable<ShaderProgram> cir) {
 		if (!ShadowRenderer.ACTIVE) {
 			override(ShaderKey.ENTITIES_ALPHA, cir);
 		}
 	}
 
 	@Inject(method = {
-		"getRendertypeEyesShader"
+		"getRenderTypeEyesProgram"
 	}, at = @At("HEAD"), cancellable = true)
-	private static void iris$overrideEntityEyesShader(CallbackInfoReturnable<ShaderInstance> cir) {
+	private static void iris$overrideEntityEyesShader(CallbackInfoReturnable<ShaderProgram> cir) {
 		if (ShadowRenderer.ACTIVE) {
 			override(ShaderKey.SHADOW_ENTITIES_CUTOUT, cir);
 		} else if (isBlockEntities()) {
@@ -280,9 +280,9 @@ public class MixinGameRenderer {
 	}
 
 	@Inject(method = {
-		"getRendertypeEntityTranslucentEmissiveShader"
+		"getRenderTypeEntityTranslucentEmissiveProgram"
 	}, at = @At("HEAD"), cancellable = true)
-	private static void iris$overrideEntityTranslucentEmissiveShader(CallbackInfoReturnable<ShaderInstance> cir) {
+	private static void iris$overrideEntityTranslucentEmissiveShader(CallbackInfoReturnable<ShaderProgram> cir) {
 		if (ShadowRenderer.ACTIVE) {
 			// TODO: Wrong program
 			override(ShaderKey.SHADOW_ENTITIES_CUTOUT, cir);
@@ -294,9 +294,9 @@ public class MixinGameRenderer {
 	}
 
 	@Inject(method = {
-		"getRendertypeLeashShader"
+		"getRenderTypeLeashProgram"
 	}, at = @At("HEAD"), cancellable = true)
-	private static void iris$overrideLeashShader(CallbackInfoReturnable<ShaderInstance> cir) {
+	private static void iris$overrideLeashShader(CallbackInfoReturnable<ShaderProgram> cir) {
 		if (ShadowRenderer.ACTIVE) {
 			override(ShaderKey.SHADOW_LEASH, cir);
 		} else if (shouldOverrideShaders()) {
@@ -305,9 +305,9 @@ public class MixinGameRenderer {
 	}
 
 	@Inject(method = {
-		"getRendertypeLightningShader"
+		"getRenderTypeLightningProgram"
 	}, at = @At("HEAD"), cancellable = true)
-	private static void iris$overrideLightningShader(CallbackInfoReturnable<ShaderInstance> cir) {
+	private static void iris$overrideLightningShader(CallbackInfoReturnable<ShaderProgram> cir) {
 		if (ShadowRenderer.ACTIVE) {
 			override(ShaderKey.SHADOW_LIGHTNING, cir);
 		} else if (shouldOverrideShaders()) {
@@ -317,20 +317,20 @@ public class MixinGameRenderer {
 	// NOTE: getRenderTypeOutlineShader should not be overriden.
 
 	@Inject(method = {
-		"getRendertypeCrumblingShader"
+		"getRenderTypeCrumblingProgram"
 	}, at = @At("HEAD"), cancellable = true)
-	private static void iris$overrideCrumblingShader(CallbackInfoReturnable<ShaderInstance> cir) {
+	private static void iris$overrideCrumblingShader(CallbackInfoReturnable<ShaderProgram> cir) {
 		if (shouldOverrideShaders() && !ShadowRenderer.ACTIVE) {
 			override(ShaderKey.CRUMBLING, cir);
 		}
 	}
 
 	@Inject(method = {
-		"getRendertypeTextShader",
-		"getRendertypeTextSeeThroughShader",
-		"getPositionColorTexLightmapShader"
+		"getRenderTypeTextProgram",
+		"getRenderTypeTextSeeThroughProgram",
+		"getPositionColorTexLightmapProgram"
 	}, at = @At("HEAD"), cancellable = true)
-	private static void iris$overrideTextShader(CallbackInfoReturnable<ShaderInstance> cir) {
+	private static void iris$overrideTextShader(CallbackInfoReturnable<ShaderProgram> cir) {
 		if (ShadowRenderer.ACTIVE) {
 			override(ShaderKey.SHADOW_TEXT, cir);
 		} else if (HandRenderer.INSTANCE.isActive()) {
@@ -343,10 +343,10 @@ public class MixinGameRenderer {
 	}
 
 	@Inject(method = {
-		"getRendertypeTextBackgroundShader",
-		"getRendertypeTextBackgroundSeeThroughShader"
+		"getRenderTypeTextBackgroundProgram",
+		"getRenderTypeTextBackgroundSeeThroughProgram"
 	}, at = @At("HEAD"), cancellable = true)
-	private static void iris$overrideTextBackgroundShader(CallbackInfoReturnable<ShaderInstance> cir) {
+	private static void iris$overrideTextBackgroundShader(CallbackInfoReturnable<ShaderProgram> cir) {
 		if (ShadowRenderer.ACTIVE) {
 			override(ShaderKey.SHADOW_TEXT_BG, cir);
 		} else {
@@ -355,10 +355,10 @@ public class MixinGameRenderer {
 	}
 
 	@Inject(method = {
-		"getRendertypeTextIntensityShader",
-		"getRendertypeTextIntensitySeeThroughShader"
+		"getRenderTypeTextIntensityProgram",
+		"getRenderTypeTextIntensitySeeThroughProgram"
 	}, at = @At("HEAD"), cancellable = true)
-	private static void iris$overrideTextIntensityShader(CallbackInfoReturnable<ShaderInstance> cir) {
+	private static void iris$overrideTextIntensityShader(CallbackInfoReturnable<ShaderProgram> cir) {
 		if (ShadowRenderer.ACTIVE) {
 			override(ShaderKey.SHADOW_TEXT_INTENSITY, cir);
 		} else if (HandRenderer.INSTANCE.isActive()) {
@@ -371,9 +371,9 @@ public class MixinGameRenderer {
 	}
 
 	@Inject(method = {
-		"getRendertypeLinesShader"
+		"getRenderTypeLinesProgram"
 	}, at = @At("HEAD"), cancellable = true)
-	private static void iris$overrideLinesShader(CallbackInfoReturnable<ShaderInstance> cir) {
+	private static void iris$overrideLinesShader(CallbackInfoReturnable<ShaderProgram> cir) {
 		if (ShadowRenderer.ACTIVE) {
 			override(ShaderKey.SHADOW_LINES, cir);
 		} else if (shouldOverrideShaders()) {
@@ -406,8 +406,8 @@ public class MixinGameRenderer {
 		}
 	}
 
-	// ignored: getRendertypeEndGatewayShader (we replace the end portal rendering for shaders)
-	// ignored: getRendertypeEndPortalShader (we replace the end portal rendering for shaders)
+	// ignored: getRenderTypeEndGatewayProgram (we replace the end portal rendering for shaders)
+	// ignored: getRenderTypeEndPortalProgram (we replace the end portal rendering for shaders)
 
 	private static boolean isPhase(WorldRenderingPhase phase) {
 		WorldRenderingPipeline pipeline = Iris.getPipelineManager().getPipelineNullable();
@@ -429,11 +429,11 @@ public class MixinGameRenderer {
 		}
 	}
 
-	private static void override(ShaderKey key, CallbackInfoReturnable<ShaderInstance> cir) {
+	private static void override(ShaderKey key, CallbackInfoReturnable<ShaderProgram> cir) {
 		WorldRenderingPipeline pipeline = Iris.getPipelineManager().getPipelineNullable();
 
 		if (pipeline instanceof ShaderRenderingPipeline) {
-			ShaderInstance override = ((ShaderRenderingPipeline) pipeline).getShaderMap().getShader(key);
+			ShaderProgram override = ((ShaderRenderingPipeline) pipeline).getShaderMap().getShader(key);
 
 			if (override != null) {
 				cir.setReturnValue(override);
@@ -442,33 +442,33 @@ public class MixinGameRenderer {
 	}
 
 	@Inject(method = "<init>", at = @At("TAIL"))
-	private void iris$logSystem(Minecraft arg, ItemInHandRenderer arg2, ResourceManager arg3, RenderBuffers arg4, CallbackInfo ci) {
+	private void iris$logSystem(MinecraftClient arg, HeldItemRenderer arg2, ResourceManager arg3, BufferBuilderStorage arg4, CallbackInfo ci) {
 		Iris.logger.info("Hardware information:");
-		Iris.logger.info("CPU: " + GlUtil.getCpuInfo());
-		Iris.logger.info("GPU: " + GlUtil.getRenderer() + " (Supports OpenGL " + GlUtil.getOpenGLVersion() + ")");
+		Iris.logger.info("CPU: " + GlDebugInfo.getCpuInfo());
+		Iris.logger.info("GPU: " + GlDebugInfo.getRenderer() + " (Supports OpenGL " + GlDebugInfo.getVersion() + ")");
 		Iris.logger.info("OS: " + System.getProperty("os.name") + " (" + System.getProperty("os.version") + ")");
 	}
 
-	@Redirect(method = "renderItemInHand", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/ItemInHandRenderer;renderHandsWithItems(FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;Lnet/minecraft/client/player/LocalPlayer;I)V"))
-	private void iris$disableVanillaHandRendering(ItemInHandRenderer itemInHandRenderer, float tickDelta, PoseStack poseStack, BufferSource bufferSource, LocalPlayer localPlayer, int light) {
+	@Redirect(method = "renderHand", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/item/HeldItemRenderer;renderItem(FLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider$Immediate;Lnet/minecraft/client/network/ClientPlayerEntity;I)V"))
+	private void iris$disableVanillaHandRendering(HeldItemRenderer itemInHandRenderer, float tickDelta, MatrixStack poseStack, Immediate bufferSource, ClientPlayerEntity localPlayer, int light) {
 		if (IrisApi.getInstance().isShaderPackInUse()) {
 			return;
 		}
 
-		itemInHandRenderer.renderHandsWithItems(tickDelta, poseStack, bufferSource, localPlayer, light);
+		itemInHandRenderer.renderItem(tickDelta, poseStack, bufferSource, localPlayer, light);
 	}
 
-	@Inject(method = "renderLevel", at = @At("TAIL"))
-	private void iris$runColorSpace(float pGameRenderer0, long pLong1, PoseStack pPoseStack2, CallbackInfo ci) {
+	@Inject(method = "renderWorld", at = @At("TAIL"))
+	private void iris$runColorSpace(float pGameRenderer0, long pLong1, MatrixStack pPoseStack2, CallbackInfo ci) {
 		Iris.getPipelineManager().getPipeline().ifPresent(WorldRenderingPipeline::finalizeGameRendering);
 	}
 
-	@Redirect(method = "reloadShaders", at = @At(value = "INVOKE", target = "Lcom/google/common/collect/Lists;newArrayList()Ljava/util/ArrayList;"))
-	private ArrayList<Program> iris$reloadGeometryShaders() {
-		ArrayList<Program> programs = Lists.newArrayList();
-		programs.addAll(IrisProgramTypes.GEOMETRY.getPrograms().values());
-		programs.addAll(IrisProgramTypes.TESS_CONTROL.getPrograms().values());
-		programs.addAll(IrisProgramTypes.TESS_EVAL.getPrograms().values());
+	@Redirect(method = "loadPrograms", at = @At(value = "INVOKE", target = "Lcom/google/common/collect/Lists;newArrayList()Ljava/util/ArrayList;"))
+	private ArrayList<ShaderStage> iris$reloadGeometryShaders() {
+		ArrayList<ShaderStage> programs = Lists.newArrayList();
+		programs.addAll(IrisProgramTypes.GEOMETRY.getLoadedShaders().values());
+		programs.addAll(IrisProgramTypes.TESS_CONTROL.getLoadedShaders().values());
+		programs.addAll(IrisProgramTypes.TESS_EVAL.getLoadedShaders().values());
 		return programs;
 	}
 }

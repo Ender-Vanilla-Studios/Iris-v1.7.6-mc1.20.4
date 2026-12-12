@@ -26,8 +26,8 @@ import net.irisshaders.iris.samplers.IrisSamplers;
 import net.irisshaders.iris.uniforms.CapturedRenderingState;
 import net.irisshaders.iris.uniforms.custom.CustomUniforms;
 import net.irisshaders.iris.vertices.ImmediateState;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.texture.SpriteAtlasTexture;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -115,9 +115,9 @@ public class IrisChunkShaderInterface extends ChunkShaderInterface {
 		CapturedRenderingState.INSTANCE.setCurrentAlphaTest(alpha);
 
 		if (this.uniformTexCoordShrink != null) {
-			TextureAtlas textureAtlas = (TextureAtlas) Minecraft.getInstance()
+			SpriteAtlasTexture textureAtlas = (SpriteAtlasTexture) MinecraftClient.getInstance()
 				.getTextureManager()
-				.getTexture(TextureAtlas.LOCATION_BLOCKS);
+				.getTexture(SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE);
 
 
 			// There is a limited amount of sub-texel precision when using hardware texture sampling. The mapped texture

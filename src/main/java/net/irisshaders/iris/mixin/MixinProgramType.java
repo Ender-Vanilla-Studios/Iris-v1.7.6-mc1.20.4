@@ -1,7 +1,7 @@
 package net.irisshaders.iris.mixin;
 
-import com.mojang.blaze3d.shaders.Program;
 import net.irisshaders.iris.gl.program.IrisProgramTypes;
+import net.minecraft.client.gl.ShaderStage;
 import org.apache.commons.lang3.ArrayUtils;
 import org.lwjgl.opengl.GL32C;
 import org.lwjgl.opengl.GL42C;
@@ -10,13 +10,13 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
 import org.spongepowered.asm.mixin.Shadow;
 
-@Mixin(Program.Type.class)
+@Mixin(ShaderStage.Type.class)
 public class MixinProgramType {
 	@SuppressWarnings("target")
 	@Shadow
 	@Final
 	@Mutable
-	private static Program.Type[] $VALUES;
+	private static ShaderStage.Type[] $VALUES;
 
 	static {
 		int baseOrdinal = $VALUES.length;

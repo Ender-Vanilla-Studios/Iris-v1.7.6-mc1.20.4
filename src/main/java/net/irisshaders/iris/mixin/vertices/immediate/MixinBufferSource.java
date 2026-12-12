@@ -1,11 +1,11 @@
 package net.irisshaders.iris.mixin.vertices.immediate;
 
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import net.irisshaders.iris.vertices.ExtendingBufferBuilder;
 import net.irisshaders.iris.vertices.ImmediateState;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.VertexFormat;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -16,12 +16,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * Quick optimization to disable the extended vertex format outside of level rendering if we're using a BufferSource.
  * This is a heuristic that should hopefully work almost always because of how people use BufferSource.
  */
-@Mixin(MultiBufferSource.BufferSource.class)
+@Mixin(VertexConsumerProvider.Immediate.class)
 public class MixinBufferSource {
 	@Redirect(method = "getBuffer",
 		at = @At(value = "INVOKE",
-			target = "com/mojang/blaze3d/vertex/BufferBuilder.begin (Lcom/mojang/blaze3d/vertex/VertexFormat$Mode;Lcom/mojang/blaze3d/vertex/VertexFormat;)V"))
-	private void iris$redirectBegin(BufferBuilder bufferBuilder, VertexFormat.Mode drawMode, VertexFormat vertexFormat) {
+			target = "Lnet/minecraft/client/render/BufferBuilder;begin(Lnet/minecraft/client/render/VertexFormat$DrawMode;Lnet/minecraft/client/render/VertexFormat;)V"))
+	private void iris$redirectBegin(BufferBuilder bufferBuilder, VertexFormat.DrawMode drawMode, VertexFormat vertexFormat) {
 		if (iris$notRenderingLevel()) {
 			((ExtendingBufferBuilder) bufferBuilder).iris$beginWithoutExtending(drawMode, vertexFormat);
 		} else {
@@ -29,20 +29,20 @@ public class MixinBufferSource {
 		}
 	}
 
-	@Inject(method = "endBatch(Lnet/minecraft/client/renderer/RenderType;)V",
+	@Inject(method = "draw(Lnet/minecraft/client/render/RenderLayer;)V",
 		at = @At(value = "INVOKE",
-			target = "Lnet/minecraft/client/renderer/RenderType;end(Lcom/mojang/blaze3d/vertex/BufferBuilder;Lcom/mojang/blaze3d/vertex/VertexSorting;)V"))
-	private void iris$beforeFlushBuffer(RenderType renderType, CallbackInfo ci) {
+			target = "Lnet/minecraft/client/render/RenderLayer;draw(Lnet/minecraft/client/render/BufferBuilder;Lcom/mojang/blaze3d/systems/VertexSorter;)V"))
+	private void iris$beforeFlushBuffer(RenderLayer renderType, CallbackInfo ci) {
 		if (iris$notRenderingLevel()) {
 			ImmediateState.renderWithExtendedVertexFormat = false;
 		}
 	}
 
-	@Inject(method = "endBatch(Lnet/minecraft/client/renderer/RenderType;)V",
+	@Inject(method = "draw(Lnet/minecraft/client/render/RenderLayer;)V",
 		at = @At(value = "INVOKE",
-			target = "Lnet/minecraft/client/renderer/RenderType;end(Lcom/mojang/blaze3d/vertex/BufferBuilder;Lcom/mojang/blaze3d/vertex/VertexSorting;)V",
+			target = "Lnet/minecraft/client/render/RenderLayer;draw(Lnet/minecraft/client/render/BufferBuilder;Lcom/mojang/blaze3d/systems/VertexSorter;)V",
 			shift = At.Shift.AFTER))
-	private void iris$afterFlushBuffer(RenderType renderType, CallbackInfo ci) {
+	private void iris$afterFlushBuffer(RenderLayer renderType, CallbackInfo ci) {
 		if (iris$notRenderingLevel()) {
 			ImmediateState.renderWithExtendedVertexFormat = true;
 		}

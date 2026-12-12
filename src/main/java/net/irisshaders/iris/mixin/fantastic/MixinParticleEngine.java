@@ -5,9 +5,9 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import net.irisshaders.iris.fantastic.ParticleRenderingPhase;
 import net.irisshaders.iris.fantastic.PhasedParticleEngine;
 import net.irisshaders.iris.pipeline.programs.ShaderAccess;
-import net.minecraft.client.particle.ParticleEngine;
-import net.minecraft.client.particle.ParticleRenderType;
-import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.particle.ParticleManager;
+import net.minecraft.client.particle.ParticleTextureSheet;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -44,37 +44,37 @@ import java.util.function.Supplier;
  * <p>
  * As the saying goes, "Work smarter, not harder."
  */
-@Mixin(ParticleEngine.class)
+@Mixin(ParticleManager.class)
 public class MixinParticleEngine implements PhasedParticleEngine {
-	private static final List<ParticleRenderType> OPAQUE_PARTICLE_RENDER_TYPES;
+	private static final List<ParticleTextureSheet> OPAQUE_PARTICLE_RENDER_TYPES;
 	@Shadow
 	@Final
-	private static List<ParticleRenderType> RENDER_ORDER;
+	private static List<ParticleTextureSheet> PARTICLE_TEXTURE_SHEETS;
 
 	static {
 		OPAQUE_PARTICLE_RENDER_TYPES = ImmutableList.of(
-			ParticleRenderType.PARTICLE_SHEET_OPAQUE,
-			ParticleRenderType.PARTICLE_SHEET_LIT,
-			ParticleRenderType.CUSTOM,
-			ParticleRenderType.NO_RENDER
+			ParticleTextureSheet.PARTICLE_SHEET_OPAQUE,
+			ParticleTextureSheet.PARTICLE_SHEET_LIT,
+			ParticleTextureSheet.CUSTOM,
+			ParticleTextureSheet.NO_RENDER
 		);
 	}
 
 	@Unique
 	private ParticleRenderingPhase phase = ParticleRenderingPhase.EVERYTHING;
 
-	@Redirect(method = "render", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;setShader(Ljava/util/function/Supplier;)V"))
-	private void iris$changeParticleShader(Supplier<ShaderInstance> pSupplier0) {
+	@Redirect(method = "renderParticles", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;setShader(Ljava/util/function/Supplier;)V"))
+	private void iris$changeParticleShader(Supplier<ShaderProgram> pSupplier0) {
 		RenderSystem.setShader(phase == ParticleRenderingPhase.TRANSLUCENT ? ShaderAccess::getParticleTranslucentShader : pSupplier0);
 	}
 
-	@Redirect(method = "render", at = @At(value = "FIELD", target = "Lnet/minecraft/client/particle/ParticleEngine;RENDER_ORDER:Ljava/util/List;"))
-	private List<ParticleRenderType> iris$selectParticlesToRender() {
+	@Redirect(method = "renderParticles", at = @At(value = "FIELD", target = "Lnet/minecraft/client/particle/ParticleManager;PARTICLE_TEXTURE_SHEETS:Ljava/util/List;"))
+	private List<ParticleTextureSheet> iris$selectParticlesToRender() {
 		if (phase == ParticleRenderingPhase.TRANSLUCENT) {
 			// Create a copy of the list
 			//
 			// We re-copy the list every time in case someone has added new particle texture sheets behind our back.
-			List<ParticleRenderType> toRender = new ArrayList<>(RENDER_ORDER);
+			List<ParticleTextureSheet> toRender = new ArrayList<>(PARTICLE_TEXTURE_SHEETS);
 
 			// Remove all known opaque particle texture sheets.
 			toRender.removeAll(OPAQUE_PARTICLE_RENDER_TYPES);
@@ -85,7 +85,7 @@ public class MixinParticleEngine implements PhasedParticleEngine {
 			return OPAQUE_PARTICLE_RENDER_TYPES;
 		} else {
 			// Don't override particle rendering
-			return RENDER_ORDER;
+			return PARTICLE_TEXTURE_SHEETS;
 		}
 	}
 

@@ -17,10 +17,10 @@ public class BlendModeStorage {
 	public static void overrideBlend(BlendMode override) {
 		if (!blendLocked) {
 			// Only save the previous state if the blend mode wasn't already locked
-			GlStateManager.BlendState blendState = GlStateManagerAccessor.getBLEND();
+			GlStateManager.BlendFuncState blendState = GlStateManagerAccessor.getBLEND();
 
-			originalBlendEnable = ((BooleanStateAccessor) blendState.mode).isEnabled();
-			originalBlend = new BlendMode(blendState.srcRgb, blendState.dstRgb, blendState.srcAlpha, blendState.dstAlpha);
+			originalBlendEnable = ((BooleanStateAccessor) blendState.capState).isEnabled();
+			originalBlend = new BlendMode(blendState.srcFactorRGB, blendState.dstFactorRGB, blendState.srcFactorAlpha, blendState.dstFactorAlpha);
 		}
 
 		blendLocked = false;
@@ -38,10 +38,10 @@ public class BlendModeStorage {
 	public static void overrideBufferBlend(int index, BlendMode override) {
 		if (!blendLocked) {
 			// Only save the previous state if the blend mode wasn't already locked
-			GlStateManager.BlendState blendState = GlStateManagerAccessor.getBLEND();
+			GlStateManager.BlendFuncState blendState = GlStateManagerAccessor.getBLEND();
 
-			originalBlendEnable = ((BooleanStateAccessor) blendState.mode).isEnabled();
-			originalBlend = new BlendMode(blendState.srcRgb, blendState.dstRgb, blendState.srcAlpha, blendState.dstAlpha);
+			originalBlendEnable = ((BooleanStateAccessor) blendState.capState).isEnabled();
+			originalBlend = new BlendMode(blendState.srcFactorRGB, blendState.dstFactorRGB, blendState.srcFactorAlpha, blendState.dstFactorAlpha);
 		}
 
 		if (override == null) {

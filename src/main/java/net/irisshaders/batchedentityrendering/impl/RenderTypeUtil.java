@@ -1,10 +1,10 @@
 package net.irisshaders.batchedentityrendering.impl;
 
-import com.mojang.blaze3d.vertex.VertexFormat;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.VertexFormat;
 
 public class RenderTypeUtil {
-	public static boolean isTriangleStripDrawMode(RenderType renderType) {
-		return renderType.mode() == VertexFormat.Mode.TRIANGLE_STRIP;
+	public static boolean isTriangleStripDrawMode(RenderLayer renderType) {
+		return renderType.getDrawMode() == VertexFormat.DrawMode.TRIANGLE_STRIP;
 	}
 }

@@ -4,8 +4,8 @@ import com.google.common.collect.ImmutableList;
 import me.jellysquid.mods.sodium.client.gui.SodiumOptionsGUI;
 import me.jellysquid.mods.sodium.client.gui.options.OptionPage;
 import net.irisshaders.iris.gui.screen.ShaderPackScreen;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.text.Text;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -29,13 +29,13 @@ public class MixinSodiumOptionsGUI extends Screen {
 	private OptionPage shaderPacks;
 
 	// make compiler happy
-	protected MixinSodiumOptionsGUI(Component title) {
+	protected MixinSodiumOptionsGUI(Text title) {
 		super(title);
 	}
 
 	@Inject(method = "<init>", at = @At("RETURN"))
 	private void iris$onInit(Screen prevScreen, CallbackInfo ci) {
-		Component shaderPacksTranslated = Component.translatable("options.iris.shaderPackSelection");
+		Text shaderPacksTranslated = Text.translatable("options.iris.shaderPackSelection");
 		shaderPacks = new OptionPage(shaderPacksTranslated, ImmutableList.of());
 		pages.add(shaderPacks);
 	}
@@ -43,7 +43,7 @@ public class MixinSodiumOptionsGUI extends Screen {
 	@Inject(method = "setPage", at = @At("HEAD"), remap = false, cancellable = true)
 	private void iris$onSetPage(OptionPage page, CallbackInfo ci) {
 		if (page == shaderPacks) {
-			minecraft.setScreen(new ShaderPackScreen(this));
+			client.setScreen(new ShaderPackScreen(this));
 			ci.cancel();
 		}
 	}

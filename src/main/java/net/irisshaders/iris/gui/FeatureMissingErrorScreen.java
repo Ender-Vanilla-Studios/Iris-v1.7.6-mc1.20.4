@@ -1,19 +1,19 @@
 package net.irisshaders.iris.gui;
 
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.MultiLineLabel;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.CommonComponents;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.FormattedText;
+import net.minecraft.client.font.MultilineText;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.screen.ScreenTexts;
+import net.minecraft.text.StringVisitable;
+import net.minecraft.text.Text;
 
 public class FeatureMissingErrorScreen extends Screen {
 	private final Screen parent;
-	private final FormattedText messageTemp;
-	private MultiLineLabel message;
+	private final StringVisitable messageTemp;
+	private MultilineText message;
 
-	public FeatureMissingErrorScreen(Screen parent, Component title, Component message) {
+	public FeatureMissingErrorScreen(Screen parent, Text title, Text message) {
 		super(title);
 		this.parent = parent;
 		this.messageTemp = message;
@@ -22,15 +22,15 @@ public class FeatureMissingErrorScreen extends Screen {
 	@Override
 	protected void init() {
 		super.init();
-		this.message = MultiLineLabel.create(this.font, messageTemp, this.width - 50);
-		this.addRenderableWidget(Button.builder(CommonComponents.GUI_BACK, arg -> this.minecraft.setScreen(parent)).bounds(this.width / 2 - 100, 140, 200, 20).build());
+		this.message = MultilineText.create(this.textRenderer, messageTemp, this.width - 50);
+		this.addDrawableChild(ButtonWidget.builder(ScreenTexts.BACK, arg -> this.client.setScreen(parent)).dimensions(this.width / 2 - 100, 140, 200, 20).build());
 	}
 
 	@Override
-	public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float delta) {
-		this.renderBackground(guiGraphics);
-		guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 90, 0xFFFFFF);
-		message.renderCentered(guiGraphics, this.width / 2, 110, 9, 0xFFFFFF);
+	public void render(DrawContext guiGraphics, int mouseX, int mouseY, float delta) {
+		this.renderBackground(guiGraphics, mouseX, mouseY, delta);
+		guiGraphics.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2, 90, 0xFFFFFF);
+		message.drawCenterWithShadow(guiGraphics, this.width / 2, 110, 9, 0xFFFFFF);
 		super.render(guiGraphics, mouseX, mouseY, delta);
 	}
 }

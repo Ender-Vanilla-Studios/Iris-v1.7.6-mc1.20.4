@@ -1,25 +1,25 @@
 package net.irisshaders.iris.texture.util;
 
-import com.mojang.blaze3d.platform.NativeImage;
-import net.minecraft.util.FastColor;
+import net.minecraft.client.texture.NativeImage;
+import net.minecraft.util.math.ColorHelper;
 
 public class ImageManipulationUtil {
 	public static NativeImage scaleNearestNeighbor(NativeImage image, int newWidth, int newHeight) {
-		NativeImage scaled = new NativeImage(image.format(), newWidth, newHeight, false);
+		NativeImage scaled = new NativeImage(image.getFormat(), newWidth, newHeight, false);
 		float xScale = (float) newWidth / image.getWidth();
 		float yScale = (float) newHeight / image.getHeight();
 		for (int y = 0; y < newHeight; ++y) {
 			for (int x = 0; x < newWidth; ++x) {
 				float unscaledX = (x + 0.5f) / xScale;
 				float unscaledY = (y + 0.5f) / yScale;
-				scaled.setPixelRGBA(x, y, image.getPixelRGBA((int) unscaledX, (int) unscaledY));
+				scaled.setColor(x, y, image.getColor((int) unscaledX, (int) unscaledY));
 			}
 		}
 		return scaled;
 	}
 
 	public static NativeImage scaleBilinear(NativeImage image, int newWidth, int newHeight) {
-		NativeImage scaled = new NativeImage(image.format(), newWidth, newHeight, false);
+		NativeImage scaled = new NativeImage(image.getFormat(), newWidth, newHeight, false);
 		float xScale = (float) newWidth / image.getWidth();
 		float yScale = (float) newHeight / image.getHeight();
 		for (int y = 0; y < newHeight; ++y) {
@@ -61,10 +61,10 @@ public class ImageManipulationUtil {
 					float weightBL = leftWeight * bottomWeight;
 					float weightBR = rightWeight * bottomWeight;
 
-					int colorTL = image.getPixelRGBA(x0, y0);
-					int colorTR = image.getPixelRGBA(x1, y0);
-					int colorBL = image.getPixelRGBA(x0, y1);
-					int colorBR = image.getPixelRGBA(x1, y1);
+					int colorTL = image.getColor(x0, y0);
+					int colorTR = image.getColor(x1, y0);
+					int colorBL = image.getColor(x0, y1);
+					int colorBR = image.getColor(x1, y1);
 
 					finalColor = blendColor(colorTL, colorTR, colorBL, colorBR, weightTL, weightTR, weightBL, weightBR);
 				} else if (x0valid & x1valid) {
@@ -72,8 +72,8 @@ public class ImageManipulationUtil {
 					float rightWeight = unscaledX - (x0 + 0.5f);
 
 					int validY = y0valid ? y0 : y1;
-					int colorLeft = image.getPixelRGBA(x0, validY);
-					int colorRight = image.getPixelRGBA(x1, validY);
+					int colorLeft = image.getColor(x0, validY);
+					int colorRight = image.getColor(x1, validY);
 
 					finalColor = blendColor(colorLeft, colorRight, leftWeight, rightWeight);
 				} else if (y0valid & y1valid) {
@@ -81,25 +81,25 @@ public class ImageManipulationUtil {
 					float bottomWeight = unscaledY - (y0 + 0.5f);
 
 					int validX = x0valid ? x0 : x1;
-					int colorTop = image.getPixelRGBA(validX, y0);
-					int colorBottom = image.getPixelRGBA(validX, y1);
+					int colorTop = image.getColor(validX, y0);
+					int colorBottom = image.getColor(validX, y1);
 
 					finalColor = blendColor(colorTop, colorBottom, topWeight, bottomWeight);
 				} else {
-					finalColor = image.getPixelRGBA(x0valid ? x0 : x1, y0valid ? y0 : y1);
+					finalColor = image.getColor(x0valid ? x0 : x1, y0valid ? y0 : y1);
 				}
-				scaled.setPixelRGBA(x, y, finalColor);
+				scaled.setColor(x, y, finalColor);
 			}
 		}
 		return scaled;
 	}
 
 	private static int blendColor(int c0, int c1, int c2, int c3, float w0, float w1, float w2, float w3) {
-		return FastColor.ABGR32.color(
-			blendChannel(FastColor.ABGR32.alpha(c0), FastColor.ABGR32.alpha(c1), FastColor.ABGR32.alpha(c2), FastColor.ABGR32.alpha(c3), w0, w1, w2, w3),
-			blendChannel(FastColor.ABGR32.blue(c0), FastColor.ABGR32.blue(c1), FastColor.ABGR32.blue(c2), FastColor.ABGR32.blue(c3), w0, w1, w2, w3),
-			blendChannel(FastColor.ABGR32.green(c0), FastColor.ABGR32.green(c1), FastColor.ABGR32.green(c2), FastColor.ABGR32.green(c3), w0, w1, w2, w3),
-			blendChannel(FastColor.ABGR32.red(c0), FastColor.ABGR32.red(c1), FastColor.ABGR32.red(c2), FastColor.ABGR32.red(c3), w0, w1, w2, w3)
+		return ColorHelper.Abgr.getAbgr(
+			blendChannel(ColorHelper.Abgr.getAlpha(c0), ColorHelper.Abgr.getAlpha(c1), ColorHelper.Abgr.getAlpha(c2), ColorHelper.Abgr.getAlpha(c3), w0, w1, w2, w3),
+			blendChannel(ColorHelper.Abgr.getBlue(c0), ColorHelper.Abgr.getBlue(c1), ColorHelper.Abgr.getBlue(c2), ColorHelper.Abgr.getBlue(c3), w0, w1, w2, w3),
+			blendChannel(ColorHelper.Abgr.getGreen(c0), ColorHelper.Abgr.getGreen(c1), ColorHelper.Abgr.getGreen(c2), ColorHelper.Abgr.getGreen(c3), w0, w1, w2, w3),
+			blendChannel(ColorHelper.Abgr.getRed(c0), ColorHelper.Abgr.getRed(c1), ColorHelper.Abgr.getRed(c2), ColorHelper.Abgr.getRed(c3), w0, w1, w2, w3)
 		);
 	}
 
@@ -108,11 +108,11 @@ public class ImageManipulationUtil {
 	}
 
 	private static int blendColor(int c0, int c1, float w0, float w1) {
-		return FastColor.ABGR32.color(
-			blendChannel(FastColor.ABGR32.alpha(c0), FastColor.ABGR32.alpha(c1), w0, w1),
-			blendChannel(FastColor.ABGR32.blue(c0), FastColor.ABGR32.blue(c1), w0, w1),
-			blendChannel(FastColor.ABGR32.green(c0), FastColor.ABGR32.green(c1), w0, w1),
-			blendChannel(FastColor.ABGR32.red(c0), FastColor.ABGR32.red(c1), w0, w1)
+		return ColorHelper.Abgr.getAbgr(
+			blendChannel(ColorHelper.Abgr.getAlpha(c0), ColorHelper.Abgr.getAlpha(c1), w0, w1),
+			blendChannel(ColorHelper.Abgr.getBlue(c0), ColorHelper.Abgr.getBlue(c1), w0, w1),
+			blendChannel(ColorHelper.Abgr.getGreen(c0), ColorHelper.Abgr.getGreen(c1), w0, w1),
+			blendChannel(ColorHelper.Abgr.getRed(c0), ColorHelper.Abgr.getRed(c1), w0, w1)
 		);
 	}
 

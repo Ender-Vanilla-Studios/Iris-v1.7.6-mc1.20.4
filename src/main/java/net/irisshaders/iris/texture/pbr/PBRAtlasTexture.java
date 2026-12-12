@@ -7,16 +7,16 @@ import net.irisshaders.iris.mixin.texture.SpriteContentsFrameInfoAccessor;
 import net.irisshaders.iris.mixin.texture.SpriteContentsTickerAccessor;
 import net.irisshaders.iris.texture.pbr.loader.AtlasPBRLoader.PBRTextureAtlasSprite;
 import net.irisshaders.iris.texture.util.TextureManipulationUtil;
-import net.minecraft.CrashReport;
-import net.minecraft.CrashReportCategory;
-import net.minecraft.ReportedException;
-import net.minecraft.client.renderer.texture.AbstractTexture;
-import net.minecraft.client.renderer.texture.SpriteContents;
-import net.minecraft.client.renderer.texture.SpriteContents.FrameInfo;
-import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.client.texture.AbstractTexture;
+import net.minecraft.client.texture.Sprite;
+import net.minecraft.client.texture.SpriteAtlasTexture;
+import net.minecraft.client.texture.SpriteContents;
+import net.minecraft.client.texture.SpriteContents.AnimationFrame;
+import net.minecraft.resource.ResourceManager;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.crash.CrashException;
+import net.minecraft.util.crash.CrashReport;
+import net.minecraft.util.crash.CrashReportSection;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.BufferedWriter;
@@ -30,24 +30,24 @@ import java.util.Locale;
 import java.util.Map;
 
 public class PBRAtlasTexture extends AbstractTexture implements PBRDumpable {
-	protected final TextureAtlas atlasTexture;
+	protected final SpriteAtlasTexture atlasTexture;
 	protected final PBRType type;
-	protected final ResourceLocation id;
-	protected final Map<ResourceLocation, PBRTextureAtlasSprite> texturesByName = new HashMap<>();
-	protected final List<TextureAtlasSprite.Ticker> animatedTextures = new ArrayList<>();
+	protected final Identifier id;
+	protected final Map<Identifier, PBRTextureAtlasSprite> texturesByName = new HashMap<>();
+	protected final List<Sprite.TickableAnimation> animatedTextures = new ArrayList<>();
 	protected int width;
 	protected int height;
 	protected int mipLevel;
 
-	public PBRAtlasTexture(TextureAtlas atlasTexture, PBRType type) {
+	public PBRAtlasTexture(SpriteAtlasTexture atlasTexture, PBRType type) {
 		this.atlasTexture = atlasTexture;
 		this.type = type;
-		id = new ResourceLocation(atlasTexture.location().getNamespace(), atlasTexture.location().getPath().replace(".png", "") + type.getSuffix() + ".png");
+		id = new Identifier(atlasTexture.getId().getNamespace(), atlasTexture.getId().getPath().replace(".png", "") + type.getSuffix() + ".png");
 	}
 
-	public static void syncAnimation(SpriteContents.Ticker source, SpriteContents.Ticker target) {
+	public static void syncAnimation(SpriteContents.AnimatorImpl source, SpriteContents.AnimatorImpl target) {
 		SpriteContentsTickerAccessor sourceAccessor = (SpriteContentsTickerAccessor) source;
-		List<FrameInfo> sourceFrames = ((SpriteContentsAnimatedTextureAccessor) sourceAccessor.getAnimationInfo()).getFrames();
+		List<AnimationFrame> sourceFrames = ((SpriteContentsAnimatedTextureAccessor) sourceAccessor.getAnimationInfo()).getFrames();
 
 		int ticks = 0;
 		for (int f = 0; f < sourceAccessor.getFrame(); f++) {
@@ -55,11 +55,11 @@ public class PBRAtlasTexture extends AbstractTexture implements PBRDumpable {
 		}
 
 		SpriteContentsTickerAccessor targetAccessor = (SpriteContentsTickerAccessor) target;
-		List<FrameInfo> targetFrames = ((SpriteContentsAnimatedTextureAccessor) targetAccessor.getAnimationInfo()).getFrames();
+		List<AnimationFrame> targetFrames = ((SpriteContentsAnimatedTextureAccessor) targetAccessor.getAnimationInfo()).getFrames();
 
 		int cycleTime = 0;
 		int frameCount = targetFrames.size();
-		for (FrameInfo frame : targetFrames) {
+		for (AnimationFrame frame : targetFrames) {
 			cycleTime += ((SpriteContentsFrameInfoAccessor) frame).getTime();
 		}
 		ticks %= cycleTime;
@@ -79,12 +79,12 @@ public class PBRAtlasTexture extends AbstractTexture implements PBRDumpable {
 		targetAccessor.setSubFrame(ticks + sourceAccessor.getSubFrame());
 	}
 
-	protected static void dumpSpriteNames(Path dir, String fileName, Map<ResourceLocation, PBRTextureAtlasSprite> sprites) {
+	protected static void dumpSpriteNames(Path dir, String fileName, Map<Identifier, PBRTextureAtlasSprite> sprites) {
 		Path path = dir.resolve(fileName + ".txt");
 		try (BufferedWriter writer = Files.newBufferedWriter(path)) {
-			for (Map.Entry<ResourceLocation, PBRTextureAtlasSprite> entry : sprites.entrySet().stream().sorted(Map.Entry.comparingByKey()).toList()) {
+			for (Map.Entry<Identifier, PBRTextureAtlasSprite> entry : sprites.entrySet().stream().sorted(Map.Entry.comparingByKey()).toList()) {
 				PBRTextureAtlasSprite sprite = entry.getValue();
-				writer.write(String.format(Locale.ROOT, "%s\tx=%d\ty=%d\tw=%d\th=%d%n", entry.getKey(), sprite.getX(), sprite.getY(), sprite.contents().width(), sprite.contents().height()));
+				writer.write(String.format(Locale.ROOT, "%s\tx=%d\ty=%d\tw=%d\th=%d%n", entry.getKey(), sprite.getX(), sprite.getY(), sprite.getContents().getWidth(), sprite.getContents().getHeight()));
 			}
 		} catch (IOException e) {
 			Iris.logger.warn("Failed to write file {}", path, e);
@@ -95,27 +95,27 @@ public class PBRAtlasTexture extends AbstractTexture implements PBRDumpable {
 		return type;
 	}
 
-	public ResourceLocation getAtlasId() {
+	public Identifier getAtlasId() {
 		return id;
 	}
 
 	public void addSprite(PBRTextureAtlasSprite sprite) {
-		texturesByName.put(sprite.contents().name(), sprite);
+		texturesByName.put(sprite.getContents().getId(), sprite);
 	}
 
 	@Nullable
-	public PBRTextureAtlasSprite getSprite(ResourceLocation id) {
+	public PBRTextureAtlasSprite getSprite(Identifier id) {
 		return texturesByName.get(id);
 	}
 
 	public void clear() {
-		animatedTextures.forEach(TextureAtlasSprite.Ticker::close);
+		animatedTextures.forEach(Sprite.TickableAnimation::close);
 		texturesByName.clear();
 		animatedTextures.clear();
 	}
 
 	public void upload(int atlasWidth, int atlasHeight, int mipLevel) {
-		int glId = getId();
+		int glId = getGlId();
 		TextureUtil.prepareImage(glId, mipLevel, atlasWidth, atlasHeight);
 		TextureManipulationUtil.fillWithColor(glId, mipLevel, type.getDefaultValue());
 		width = atlasWidth;
@@ -126,11 +126,11 @@ public class PBRAtlasTexture extends AbstractTexture implements PBRDumpable {
 			try {
 				uploadSprite(sprite);
 			} catch (Throwable throwable) {
-				CrashReport crashReport = CrashReport.forThrowable(throwable, "Stitching texture atlas");
-				CrashReportCategory crashReportCategory = crashReport.addCategory("Texture being stitched together");
-				crashReportCategory.setDetail("Atlas path", id);
-				crashReportCategory.setDetail("Sprite", sprite);
-				throw new ReportedException(crashReport);
+				CrashReport crashReport = CrashReport.create(throwable, "Stitching texture atlas");
+				CrashReportSection crashReportCategory = crashReport.addElement("Texture being stitched together");
+				crashReportCategory.add("Atlas path", id);
+				crashReportCategory.add("Sprite", sprite);
+				throw new CrashException(crashReport);
 			}
 		}
 
@@ -156,12 +156,12 @@ public class PBRAtlasTexture extends AbstractTexture implements PBRDumpable {
 	}
 
 	protected void uploadSprite(PBRTextureAtlasSprite sprite) {
-		TextureAtlasSprite.Ticker spriteTicker = sprite.createTicker();
+		Sprite.TickableAnimation spriteTicker = sprite.createAnimation();
 		if (spriteTicker != null) {
 			animatedTextures.add(spriteTicker);
 
-			SpriteContents.Ticker sourceTicker = ((net.irisshaders.iris.texture.SpriteContentsExtension) sprite.getBaseSprite().contents()).getCreatedTicker();
-			SpriteContents.Ticker targetTicker = ((net.irisshaders.iris.texture.SpriteContentsExtension) sprite.contents()).getCreatedTicker();
+			SpriteContents.AnimatorImpl sourceTicker = ((net.irisshaders.iris.texture.SpriteContentsExtension) sprite.getBaseSprite().getContents()).getCreatedTicker();
+			SpriteContents.AnimatorImpl targetTicker = ((net.irisshaders.iris.texture.SpriteContentsExtension) sprite.getContents()).getCreatedTicker();
 			if (sourceTicker != null && targetTicker != null) {
 				syncAnimation(sourceTicker, targetTicker);
 
@@ -173,13 +173,13 @@ public class PBRAtlasTexture extends AbstractTexture implements PBRDumpable {
 			}
 		}
 
-		sprite.uploadFirstFrame();
+		sprite.upload();
 	}
 
 	public void cycleAnimationFrames() {
-		bind();
-		for (TextureAtlasSprite.Ticker ticker : animatedTextures) {
-			ticker.tickAndUpload();
+		bindTexture();
+		for (Sprite.TickableAnimation ticker : animatedTextures) {
+			ticker.tick();
 		}
 	}
 
@@ -204,14 +204,14 @@ public class PBRAtlasTexture extends AbstractTexture implements PBRDumpable {
 	}
 
 	@Override
-	public void dumpContents(ResourceLocation id, Path path) {
-		String fileName = id.toDebugFileName();
-		TextureUtil.writeAsPNG(path, fileName, getId(), mipLevel, width, height);
+	public void save(Identifier id, Path path) {
+		String fileName = id.toUnderscoreSeparatedString();
+		TextureUtil.writeAsPNG(path, fileName, getGlId(), mipLevel, width, height);
 		dumpSpriteNames(path, fileName, texturesByName);
 	}
 
 	@Override
-	public ResourceLocation getDefaultDumpLocation() {
+	public Identifier getDefaultDumpLocation() {
 		return id;
 	}
 }

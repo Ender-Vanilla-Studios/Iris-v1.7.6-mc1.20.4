@@ -1,8 +1,8 @@
 package net.irisshaders.iris.mixin.bettermipmaps;
 
 import net.irisshaders.iris.helpers.ColorSRGB;
-import net.minecraft.client.renderer.texture.MipmapGenerator;
-import net.minecraft.util.FastColor;
+import net.minecraft.client.texture.MipmapHelper;
+import net.minecraft.util.math.ColorHelper;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Unique;
@@ -24,7 +24,7 @@ import org.spongepowered.asm.mixin.Unique;
  *         artifacts.</ul>
  * </li>
  */
-@Mixin(MipmapGenerator.class)
+@Mixin(MipmapHelper.class)
 public class MixinMipmapGenerator {
 	/**
 	 * @author coderbot
@@ -40,8 +40,8 @@ public class MixinMipmapGenerator {
 
 	@Unique
 	private static int weightedAverageColor(int one, int two) {
-		int alphaOne = FastColor.ABGR32.alpha(one);
-		int alphaTwo = FastColor.ABGR32.alpha(two);
+		int alphaOne = ColorHelper.Abgr.getAlpha(one);
+		int alphaTwo = ColorHelper.Abgr.getAlpha(two);
 
 		// In the case where the alpha values of the same, we can get by with an unweighted average.
 		if (alphaOne == alphaTwo) {
@@ -66,13 +66,13 @@ public class MixinMipmapGenerator {
 		float relativeWeightTwo = alphaTwo * scale;
 
 		// Convert the color components into linear space, then multiply the corresponding weight.
-		float oneR = ColorSRGB.srgbToLinear(FastColor.ABGR32.red(one)) * relativeWeightOne;
-		float oneG = ColorSRGB.srgbToLinear(FastColor.ABGR32.green(one)) * relativeWeightOne;
-		float oneB = ColorSRGB.srgbToLinear(FastColor.ABGR32.blue(one)) * relativeWeightOne;
+		float oneR = ColorSRGB.srgbToLinear(ColorHelper.Abgr.getRed(one)) * relativeWeightOne;
+		float oneG = ColorSRGB.srgbToLinear(ColorHelper.Abgr.getGreen(one)) * relativeWeightOne;
+		float oneB = ColorSRGB.srgbToLinear(ColorHelper.Abgr.getBlue(one)) * relativeWeightOne;
 
-		float twoR = ColorSRGB.srgbToLinear(FastColor.ABGR32.red(two)) * relativeWeightTwo;
-		float twoG = ColorSRGB.srgbToLinear(FastColor.ABGR32.green(two)) * relativeWeightTwo;
-		float twoB = ColorSRGB.srgbToLinear(FastColor.ABGR32.blue(two)) * relativeWeightTwo;
+		float twoR = ColorSRGB.srgbToLinear(ColorHelper.Abgr.getRed(two)) * relativeWeightTwo;
+		float twoG = ColorSRGB.srgbToLinear(ColorHelper.Abgr.getGreen(two)) * relativeWeightTwo;
+		float twoB = ColorSRGB.srgbToLinear(ColorHelper.Abgr.getBlue(two)) * relativeWeightTwo;
 
 		// Combine the color components of each color
 		float linearR = oneR + twoR;
@@ -89,13 +89,13 @@ public class MixinMipmapGenerator {
 	// Computes a non-weighted average of the two sRGB colors in linear space, avoiding brightness losses.
 	@Unique
 	private static int averageRgb(int a, int b, int alpha) {
-		float ar = ColorSRGB.srgbToLinear(FastColor.ABGR32.red(a));
-		float ag = ColorSRGB.srgbToLinear(FastColor.ABGR32.green(a));
-		float ab = ColorSRGB.srgbToLinear(FastColor.ABGR32.blue(a));
+		float ar = ColorSRGB.srgbToLinear(ColorHelper.Abgr.getRed(a));
+		float ag = ColorSRGB.srgbToLinear(ColorHelper.Abgr.getGreen(a));
+		float ab = ColorSRGB.srgbToLinear(ColorHelper.Abgr.getBlue(a));
 
-		float br = ColorSRGB.srgbToLinear(FastColor.ABGR32.red(b));
-		float bg = ColorSRGB.srgbToLinear(FastColor.ABGR32.green(b));
-		float bb = ColorSRGB.srgbToLinear(FastColor.ABGR32.blue(b));
+		float br = ColorSRGB.srgbToLinear(ColorHelper.Abgr.getRed(b));
+		float bg = ColorSRGB.srgbToLinear(ColorHelper.Abgr.getGreen(b));
+		float bb = ColorSRGB.srgbToLinear(ColorHelper.Abgr.getBlue(b));
 
 		return ColorSRGB.linearToSrgb((ar + br) * 0.5f, (ag + bg) * 0.5f, (ab + bb) * 0.5f, alpha);
 	}

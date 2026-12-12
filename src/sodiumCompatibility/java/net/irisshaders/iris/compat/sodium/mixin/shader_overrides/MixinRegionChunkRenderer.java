@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 public abstract class MixinRegionChunkRenderer implements ShaderChunkRendererExt {
 	@Redirect(method = "render", remap = false,
 		at = @At(value = "INVOKE",
-			target = "me/jellysquid/mods/sodium/client/gl/shader/GlProgram.getInterface ()Ljava/lang/Object;"))
+			target = "Lme/jellysquid/mods/sodium/client/gl/shader/GlProgram;getInterface()Ljava/lang/Object;"))
 	private Object iris$getInterface(GlProgram<?> program) {
 		if (program == null) {
 			// Iris sentinel null

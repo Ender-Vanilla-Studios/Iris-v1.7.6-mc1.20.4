@@ -21,12 +21,12 @@ import net.irisshaders.iris.texture.format.TextureFormatLoader;
 import net.irisshaders.iris.texture.pbr.PBRTextureHolder;
 import net.irisshaders.iris.texture.pbr.PBRTextureManager;
 import net.irisshaders.iris.texture.pbr.PBRType;
-import net.minecraft.ResourceLocationException;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.AbstractTexture;
-import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
-import net.minecraft.client.renderer.texture.TextureManager;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.texture.AbstractTexture;
+import net.minecraft.client.texture.MissingSprite;
+import net.minecraft.client.texture.TextureManager;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.InvalidIdentifierException;
 import org.apache.commons.io.FilenameUtils;
 
 import java.io.IOException;
@@ -57,7 +57,7 @@ public class CustomTextureManager {
 			customTextureStageDataMap.forEach((samplerName, textureData) -> {
 				try {
 					customTextureIds.put(samplerName, createCustomTexture(textureData));
-				} catch (IOException | ResourceLocationException e) {
+				} catch (IOException | InvalidIdentifierException e) {
 					Iris.logger.error("Unable to parse the image data for the custom texture on stage "
 						+ textureStage + ", sampler " + samplerName, e);
 				}
@@ -77,7 +77,7 @@ public class CustomTextureManager {
 		noise = customNoiseTextureData.flatMap(textureData -> {
 			try {
 				return Optional.of(createCustomTexture(textureData));
-			} catch (IOException | ResourceLocationException e) {
+			} catch (IOException | InvalidIdentifierException e) {
 				Iris.logger.error("Unable to parse the image data for the custom noise texture", e);
 
 				return Optional.empty();
@@ -92,7 +92,7 @@ public class CustomTextureManager {
 		});
 	}
 
-	private TextureAccess createCustomTexture(CustomTextureData textureData) throws IOException, ResourceLocationException {
+	private TextureAccess createCustomTexture(CustomTextureData textureData) throws IOException, InvalidIdentifierException {
 		if (textureData instanceof CustomTextureData.PngData) {
 			NativeImageBackedCustomTexture texture = new NativeImageBackedCustomTexture((CustomTextureData.PngData) textureData);
 			ownedTextures.add(texture);
@@ -101,8 +101,8 @@ public class CustomTextureManager {
 		} else if (textureData instanceof CustomTextureData.LightmapMarker) {
 			// Special code path for the light texture. While shader packs hardcode the primary light texture, it's
 			// possible that a mod will create a different light texture, so this code path is robust to that.
-			return new TextureWrapper(((LightTextureAccessor) Minecraft.getInstance().gameRenderer.lightTexture())
-				.getLightTexture()::getId, TextureType.TEXTURE_2D);
+			return new TextureWrapper(((LightTextureAccessor) MinecraftClient.getInstance().gameRenderer.getLightmapTextureManager())
+				.getLightTexture()::getGlId, TextureType.TEXTURE_2D);
 		} else if (textureData instanceof CustomTextureData.RawData1D rawData1D) {
 			GlTexture texture = new GlTexture(TextureType.TEXTURE_1D, rawData1D.getSizeX(), 0, 0, rawData1D.getInternalFormat().getGlFormat(), rawData1D.getPixelFormat().getGlFormat(), rawData1D.getPixelType().getGlFormat(), rawData1D.getContent(), rawData1D.getFilteringData());
 			ownedRawTextures.add(texture);
@@ -136,10 +136,10 @@ public class CustomTextureManager {
 			}
 			PBRType pbrType = PBRType.fromFileLocation(withoutExtension);
 
-			TextureManager textureManager = Minecraft.getInstance().getTextureManager();
+			TextureManager textureManager = MinecraftClient.getInstance().getTextureManager();
 
 			if (pbrType == null) {
-				ResourceLocation textureLocation = new ResourceLocation(namespace, location);
+				Identifier textureLocation = new Identifier(namespace, location);
 
 				// NB: We have to re-query the TextureManager for the texture object every time. This is because the
 				//     AbstractTexture object could be removed / deleted from the TextureManager on resource reloads,
@@ -148,17 +148,17 @@ public class CustomTextureManager {
 				//     now.
 				return new TextureWrapper(() -> {
 					AbstractTexture texture = textureManager.getTexture(textureLocation);
-					return texture != null ? texture.getId() : MissingTextureAtlasSprite.getTexture().getId();
+					return texture != null ? texture.getGlId() : MissingSprite.getMissingSpriteTexture().getGlId();
 				}, TextureType.TEXTURE_2D);
 			} else {
 				location = location.substring(0, extensionIndex - pbrType.getSuffix().length()) + location.substring(extensionIndex);
-				ResourceLocation textureLocation = new ResourceLocation(namespace, location);
+				Identifier textureLocation = new Identifier(namespace, location);
 
 				return new TextureWrapper(() -> {
 					AbstractTexture texture = textureManager.getTexture(textureLocation);
 
 					if (texture != null) {
-						int id = texture.getId();
+						int id = texture.getGlId();
 						PBRTextureHolder pbrHolder = PBRTextureManager.INSTANCE.getOrLoadHolder(id);
 						AbstractTexture pbrTexture = switch (pbrType) {
 							case NORMAL -> pbrHolder.normalTexture();
@@ -168,16 +168,16 @@ public class CustomTextureManager {
 
 						TextureFormat textureFormat = TextureFormatLoader.getFormat();
 						if (textureFormat != null) {
-							int previousBinding = GlStateManagerAccessor.getTEXTURES()[GlStateManagerAccessor.getActiveTexture()].binding;
-							GlStateManager._bindTexture(pbrTexture.getId());
+							int previousBinding = GlStateManagerAccessor.getTEXTURES()[GlStateManagerAccessor.getActiveTexture()].boundTexture;
+							GlStateManager._bindTexture(pbrTexture.getGlId());
 							textureFormat.setupTextureParameters(pbrType, pbrTexture);
 							GlStateManager._bindTexture(previousBinding);
 						}
 
-						return pbrTexture.getId();
+						return pbrTexture.getGlId();
 					}
 
-					return MissingTextureAtlasSprite.getTexture().getId();
+					return MissingSprite.getMissingSpriteTexture().getGlId();
 				}, TextureType.TEXTURE_2D);
 			}
 		}

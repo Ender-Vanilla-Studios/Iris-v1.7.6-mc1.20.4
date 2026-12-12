@@ -1,8 +1,8 @@
 package net.irisshaders.batchedentityrendering.impl;
 
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.RenderLayer;
 
-public record BufferSegment(BufferBuilder.RenderedBuffer renderedBuffer,
-							RenderType type) {
+public record BufferSegment(BufferBuilder.BuiltBuffer renderedBuffer,
+							RenderLayer type) {
 }

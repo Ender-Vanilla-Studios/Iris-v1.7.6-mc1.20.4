@@ -1,7 +1,7 @@
 package net.irisshaders.iris.mixin;
 
 import net.irisshaders.iris.mixinterface.ExtendedBiome;
-import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.biome.Biome;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.Shadow;
 public class MixinBiome implements ExtendedBiome {
 	@Shadow
 	@Final
-	private Biome.ClimateSettings climateSettings;
+	private Biome.Weather weather;
 	private int biomeCategory = -1;
 
 	@Override
@@ -25,6 +25,6 @@ public class MixinBiome implements ExtendedBiome {
 
 	@Override
 	public float getDownfall() {
-		return this.climateSettings.downfall();
+		return this.weather.downfall();
 	}
 }

@@ -1,8 +1,6 @@
 package net.irisshaders.iris;
 
 import com.google.common.base.Throwables;
-import com.mojang.blaze3d.platform.GlDebug;
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
@@ -30,14 +28,16 @@ import net.irisshaders.iris.shaderpack.option.values.MutableOptionValues;
 import net.irisshaders.iris.shaderpack.option.values.OptionValues;
 import net.irisshaders.iris.shaderpack.programs.ProgramSet;
 import net.irisshaders.iris.texture.pbr.PBRTextureManager;
-import net.minecraft.ChatFormatting;
 import net.minecraft.SharedConstants;
-import net.minecraft.Util;
-import net.minecraft.client.KeyMapping;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.network.chat.ClickEvent;
-import net.minecraft.network.chat.Component;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.GlDebug;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.util.InputUtil;
+import net.minecraft.client.world.ClientWorld;
+import net.minecraft.text.ClickEvent;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
+import net.minecraft.util.Util;
 import org.jetbrains.annotations.NotNull;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.system.Configuration;
@@ -84,10 +84,10 @@ public class Iris {
 	private static PipelineManager pipelineManager;
 	private static IrisConfig irisConfig;
 	private static FileSystem zipFileSystem;
-	private static KeyMapping reloadKeybind;
-	private static KeyMapping toggleShadersKeybind;
-	private static KeyMapping shaderpackScreenKeybind;
-	private static KeyMapping wireframeKeybind;
+	private static KeyBinding reloadKeybind;
+	private static KeyBinding toggleShadersKeybind;
+	private static KeyBinding shaderpackScreenKeybind;
+	private static KeyBinding wireframeKeybind;
 	// Flag variable used when reloading
 	// Used in favor of queueDefaultShaderPackOptionValues() for resetting as the
 	// behavior is more concrete and therefore is more likely to repair a user's issues
@@ -98,7 +98,7 @@ public class Iris {
 	private static boolean loadShaderPackWhenPossible = false;
 
 	static {
-		if (!BuildConfig.ACTIVATE_RENDERDOC && FabricLoader.getInstance().isDevelopmentEnvironment() && System.getProperty("user.name").contains("ims") && Util.getPlatform() == Util.OS.LINUX) {
+		if (!BuildConfig.ACTIVATE_RENDERDOC && FabricLoader.getInstance().isDevelopmentEnvironment() && System.getProperty("user.name").contains("ims") && Util.getOperatingSystem() == Util.OperatingSystem.LINUX) {
 		}
 	}
 
@@ -149,59 +149,59 @@ public class Iris {
 		Iris.getPipelineManager().preparePipeline(DimensionId.OVERWORLD);
 	}
 
-	public static void handleKeybinds(Minecraft minecraft) {
+	public static void handleKeybinds(MinecraftClient minecraft) {
 		if (loadShaderPackWhenPossible) {
 			loadShaderPackWhenPossible = false;
 			Iris.loadShaderpack();
 		}
 
-		if (reloadKeybind.consumeClick()) {
+		if (reloadKeybind.wasPressed()) {
 			try {
 				reload();
 
 				if (minecraft.player != null) {
-					minecraft.player.displayClientMessage(Component.translatable("iris.shaders.reloaded"), false);
+					minecraft.player.sendMessage(Text.translatable("iris.shaders.reloaded"), false);
 				}
 
 			} catch (Exception e) {
 				logger.error("Error while reloading Shaders for Iris!", e);
 
 				if (minecraft.player != null) {
-					minecraft.player.displayClientMessage(Component.translatable("iris.shaders.reloaded.failure", Throwables.getRootCause(e).getMessage()).withStyle(ChatFormatting.RED), false);
+					minecraft.player.sendMessage(Text.translatable("iris.shaders.reloaded.failure", Throwables.getRootCause(e).getMessage()).formatted(Formatting.RED), false);
 				}
 			}
-		} else if (toggleShadersKeybind.consumeClick()) {
+		} else if (toggleShadersKeybind.wasPressed()) {
 			try {
 				toggleShaders(minecraft, !irisConfig.areShadersEnabled());
 			} catch (Exception e) {
 				logger.error("Error while toggling shaders!", e);
 
 				if (minecraft.player != null) {
-					minecraft.player.displayClientMessage(Component.translatable("iris.shaders.toggled.failure", Throwables.getRootCause(e).getMessage()).withStyle(ChatFormatting.RED), false);
+					minecraft.player.sendMessage(Text.translatable("iris.shaders.toggled.failure", Throwables.getRootCause(e).getMessage()).formatted(Formatting.RED), false);
 				}
 				setShadersDisabled();
 				fallback = true;
 			}
-		} else if (shaderpackScreenKeybind.consumeClick()) {
+		} else if (shaderpackScreenKeybind.wasPressed()) {
 			minecraft.setScreen(new ShaderPackScreen(null));
-		} else if (wireframeKeybind.consumeClick()) {
-			if (irisConfig.areDebugOptionsEnabled() && minecraft.player != null && !Minecraft.getInstance().isLocalServer()) {
-				minecraft.player.displayClientMessage(Component.literal("No cheating; wireframe only in singleplayer!"), false);
+		} else if (wireframeKeybind.wasPressed()) {
+			if (irisConfig.areDebugOptionsEnabled() && minecraft.player != null && !MinecraftClient.getInstance().isInSingleplayer()) {
+				minecraft.player.sendMessage(Text.literal("No cheating; wireframe only in singleplayer!"), false);
 			}
 		}
 	}
 
 	public static boolean shouldActivateWireframe() {
-		return irisConfig.areDebugOptionsEnabled() && wireframeKeybind.isDown();
+		return irisConfig.areDebugOptionsEnabled() && wireframeKeybind.isPressed();
 	}
 
-	public static void toggleShaders(Minecraft minecraft, boolean enabled) throws IOException {
+	public static void toggleShaders(MinecraftClient minecraft, boolean enabled) throws IOException {
 		irisConfig.setShadersEnabled(enabled);
 		irisConfig.save();
 
 		reload();
 		if (minecraft.player != null) {
-			minecraft.player.displayClientMessage(enabled ? Component.translatable("iris.shaders.toggled", currentPackName) : Component.translatable("iris.shaders.disabled"), false);
+			minecraft.player.sendMessage(enabled ? Text.translatable("iris.shaders.toggled", currentPackName) : Text.translatable("iris.shaders.disabled"), false);
 		}
 	}
 
@@ -387,15 +387,15 @@ public class Iris {
 			success = GLDebug.setupDebugMessageCallback();
 		} else {
 			GLDebug.reloadDebugState();
-			GlDebug.enableDebugCallback(Minecraft.getInstance().options.glDebugVerbosity, false);
+			GlDebug.enableDebug(MinecraftClient.getInstance().options.glDebugVerbosity, false);
 			success = 1;
 		}
 
 		logger.info("Debug functionality is " + (enable ? "enabled, logging will be more verbose!" : "disabled."));
-		if (Minecraft.getInstance().player != null) {
-			Minecraft.getInstance().player.displayClientMessage(Component.translatable(success != 0 ? (enable ? "iris.shaders.debug.enabled" : "iris.shaders.debug.disabled") : "iris.shaders.debug.failure"), false);
+		if (MinecraftClient.getInstance().player != null) {
+			MinecraftClient.getInstance().player.sendMessage(Text.translatable(success != 0 ? (enable ? "iris.shaders.debug.enabled" : "iris.shaders.debug.disabled") : "iris.shaders.debug.failure"), false);
 			if (success == 2) {
-				Minecraft.getInstance().player.displayClientMessage(Component.translatable("iris.shaders.debug.restart"), false);
+				MinecraftClient.getInstance().player.sendMessage(Text.translatable("iris.shaders.debug.restart"), false);
 			}
 		}
 	}
@@ -541,7 +541,7 @@ public class Iris {
 
 		// Very important - we need to re-create the pipeline straight away.
 		// https://github.com/IrisShaders/Iris/issues/1330
-		if (Minecraft.getInstance().level != null) {
+		if (MinecraftClient.getInstance().world != null) {
 			Iris.getPipelineManager().preparePipeline(Iris.getCurrentDimension());
 		}
 	}
@@ -569,10 +569,10 @@ public class Iris {
 	}
 
 	public static NamespacedId getCurrentDimension() {
-		ClientLevel level = Minecraft.getInstance().level;
+		ClientWorld level = MinecraftClient.getInstance().world;
 
 		if (level != null) {
-			return new NamespacedId(level.dimension().location().getNamespace(), level.dimension().location().getPath());
+			return new NamespacedId(level.getRegistryKey().getValue().getNamespace(), level.getRegistryKey().getValue().getPath());
 		} else {
 			// This prevents us from reloading the shaderpack unless we need to. Otherwise, if the player is in the
 			// nether and quits the game, we might end up reloading the shaders on exit and on entry to the level
@@ -594,10 +594,10 @@ public class Iris {
 			return new IrisRenderingPipeline(programs);
 		} catch (Exception e) {
 			if (irisConfig.areDebugOptionsEnabled()) {
-				Minecraft.getInstance().setScreen(new DebugLoadFailedGridScreen(Minecraft.getInstance().screen, Component.literal(e instanceof ShaderCompileException ? "Failed to compile shaders" : "Exception"), e));
+				MinecraftClient.getInstance().setScreen(new DebugLoadFailedGridScreen(MinecraftClient.getInstance().currentScreen, Text.literal(e instanceof ShaderCompileException ? "Failed to compile shaders" : "Exception"), e));
 			} else {
-				if (Minecraft.getInstance().player != null) {
-					Minecraft.getInstance().player.displayClientMessage(Component.translatable(e instanceof ShaderCompileException ? "iris.load.failure.shader" : "iris.load.failure.generic").append(Component.literal("Copy Info").withStyle(arg -> arg.withUnderlined(true).withColor(ChatFormatting.BLUE).withClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, e.getMessage())))), false);
+				if (MinecraftClient.getInstance().player != null) {
+					MinecraftClient.getInstance().player.sendMessage(Text.translatable(e instanceof ShaderCompileException ? "iris.load.failure.shader" : "iris.load.failure.generic").append(Text.literal("Copy Info").styled(arg -> arg.withUnderline(true).withColor(Formatting.BLUE).withClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, e.getMessage())))), false);
 				} else {
 					storedError = Optional.of(e);
 				}
@@ -657,18 +657,18 @@ public class Iris {
 	}
 
 	public static String getFormattedVersion() {
-		ChatFormatting color;
+		Formatting color;
 		String version = getVersion();
 
 		if (FabricLoader.getInstance().isDevelopmentEnvironment()) {
-			color = ChatFormatting.GOLD;
+			color = Formatting.GOLD;
 			version = version + " (Development Environment)";
 		} else if (version.endsWith("-dirty") || version.contains("unknown") || version.endsWith("-nogit")) {
-			color = ChatFormatting.RED;
+			color = Formatting.RED;
 		} else if (version.contains("+rev.")) {
-			color = ChatFormatting.LIGHT_PURPLE;
+			color = Formatting.LIGHT_PURPLE;
 		} else {
-			color = ChatFormatting.GREEN;
+			color = Formatting.GREEN;
 		}
 
 		return color + version;
@@ -681,8 +681,8 @@ public class Iris {
 	 */
 	public static String getReleaseTarget() {
 		// If this is a snapshot, you must change backupVersionNumber!
-		SharedConstants.tryDetectVersion();
-		return SharedConstants.getCurrentVersion().isStable() ? SharedConstants.getCurrentVersion().getName() : backupVersionNumber;
+		SharedConstants.createGameVersion();
+		return SharedConstants.getGameVersion().isStable() ? SharedConstants.getGameVersion().getName() : backupVersionNumber;
 	}
 
 	public static String getBackupVersionNumber() {
@@ -726,10 +726,10 @@ public class Iris {
 
 		updateChecker = new UpdateChecker(IRIS_VERSION);
 
-		reloadKeybind = KeyBindingHelper.registerKeyBinding(new KeyMapping("iris.keybind.reload", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, "iris.keybinds"));
-		toggleShadersKeybind = KeyBindingHelper.registerKeyBinding(new KeyMapping("iris.keybind.toggleShaders", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, "iris.keybinds"));
-		shaderpackScreenKeybind = KeyBindingHelper.registerKeyBinding(new KeyMapping("iris.keybind.shaderPackSelection", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_O, "iris.keybinds"));
-		wireframeKeybind = KeyBindingHelper.registerKeyBinding(new KeyMapping("iris.keybind.wireframe", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), "iris.keybinds"));
+		reloadKeybind = KeyBindingHelper.registerKeyBinding(new KeyBinding("iris.keybind.reload", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_R, "iris.keybinds"));
+		toggleShadersKeybind = KeyBindingHelper.registerKeyBinding(new KeyBinding("iris.keybind.toggleShaders", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_K, "iris.keybinds"));
+		shaderpackScreenKeybind = KeyBindingHelper.registerKeyBinding(new KeyBinding("iris.keybind.shaderPackSelection", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_O, "iris.keybinds"));
+		wireframeKeybind = KeyBindingHelper.registerKeyBinding(new KeyBinding("iris.keybind.wireframe", InputUtil.Type.KEYSYM, InputUtil.UNKNOWN_KEY.getCode(), "iris.keybinds"));
 
 		DHCompat.run();
 

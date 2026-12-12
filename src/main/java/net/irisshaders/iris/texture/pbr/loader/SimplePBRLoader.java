@@ -2,18 +2,18 @@ package net.irisshaders.iris.texture.pbr.loader;
 
 import net.irisshaders.iris.mixin.texture.SimpleTextureAccessor;
 import net.irisshaders.iris.texture.pbr.PBRType;
-import net.minecraft.client.renderer.texture.AbstractTexture;
-import net.minecraft.client.renderer.texture.SimpleTexture;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.client.texture.AbstractTexture;
+import net.minecraft.client.texture.ResourceTexture;
+import net.minecraft.resource.ResourceManager;
+import net.minecraft.util.Identifier;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 
-public class SimplePBRLoader implements PBRTextureLoader<SimpleTexture> {
+public class SimplePBRLoader implements PBRTextureLoader<ResourceTexture> {
 	@Override
-	public void load(SimpleTexture texture, ResourceManager resourceManager, PBRTextureConsumer pbrTextureConsumer) {
-		ResourceLocation location = ((SimpleTextureAccessor) texture).getLocation();
+	public void load(ResourceTexture texture, ResourceManager resourceManager, PBRTextureConsumer pbrTextureConsumer) {
+		Identifier location = ((SimpleTextureAccessor) texture).getLocation();
 
 		AbstractTexture normalTexture = createPBRTexture(location, resourceManager, PBRType.NORMAL);
 		AbstractTexture specularTexture = createPBRTexture(location, resourceManager, PBRType.SPECULAR);
@@ -27,10 +27,10 @@ public class SimplePBRLoader implements PBRTextureLoader<SimpleTexture> {
 	}
 
 	@Nullable
-	protected AbstractTexture createPBRTexture(ResourceLocation imageLocation, ResourceManager resourceManager, PBRType pbrType) {
-		ResourceLocation pbrImageLocation = imageLocation.withPath(pbrType::appendSuffix);
+	protected AbstractTexture createPBRTexture(Identifier imageLocation, ResourceManager resourceManager, PBRType pbrType) {
+		Identifier pbrImageLocation = imageLocation.withPath(pbrType::appendSuffix);
 
-		SimpleTexture pbrTexture = new SimpleTexture(pbrImageLocation);
+		ResourceTexture pbrTexture = new ResourceTexture(pbrImageLocation);
 		try {
 			pbrTexture.load(resourceManager);
 		} catch (IOException e) {

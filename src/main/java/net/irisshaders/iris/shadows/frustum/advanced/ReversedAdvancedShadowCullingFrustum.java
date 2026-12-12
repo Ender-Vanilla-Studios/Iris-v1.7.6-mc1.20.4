@@ -1,7 +1,7 @@
 package net.irisshaders.iris.shadows.frustum.advanced;
 
 import net.irisshaders.iris.shadows.frustum.BoxCuller;
-import net.minecraft.world.phys.AABB;
+import net.minecraft.util.math.Box;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -14,15 +14,15 @@ public class ReversedAdvancedShadowCullingFrustum extends AdvancedShadowCullingF
 	}
 
 	@Override
-	public void prepare(double cameraX, double cameraY, double cameraZ) {
+	public void setPosition(double cameraX, double cameraY, double cameraZ) {
 		if (this.distanceCuller != null) {
 			this.distanceCuller.setPosition(cameraX, cameraY, cameraZ);
 		}
-		super.prepare(cameraX, cameraY, cameraZ);
+		super.setPosition(cameraX, cameraY, cameraZ);
 	}
 
 	@Override
-	public boolean isVisible(AABB aabb) {
+	public boolean isVisible(Box aabb) {
 		if (distanceCuller != null && distanceCuller.isCulled(aabb)) {
 			return false;
 		}

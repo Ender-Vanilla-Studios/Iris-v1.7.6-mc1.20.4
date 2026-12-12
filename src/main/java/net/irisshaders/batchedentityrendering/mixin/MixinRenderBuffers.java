@@ -5,10 +5,10 @@ import net.irisshaders.batchedentityrendering.impl.FullyBufferedMultiBufferSourc
 import net.irisshaders.batchedentityrendering.impl.MemoryTrackingBuffer;
 import net.irisshaders.batchedentityrendering.impl.MemoryTrackingRenderBuffers;
 import net.irisshaders.batchedentityrendering.impl.RenderBuffersExt;
-import net.minecraft.client.renderer.ChunkBufferBuilderPack;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.OutlineBufferSource;
-import net.minecraft.client.renderer.RenderBuffers;
+import net.minecraft.client.render.BufferBuilderStorage;
+import net.minecraft.client.render.OutlineVertexConsumerProvider;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.chunk.BlockBufferBuilderStorage;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -17,30 +17,30 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(RenderBuffers.class)
+@Mixin(BufferBuilderStorage.class)
 public class MixinRenderBuffers implements RenderBuffersExt, MemoryTrackingRenderBuffers, DrawCallTrackingRenderBuffers {
 	@Unique
 	private final FullyBufferedMultiBufferSource buffered = new FullyBufferedMultiBufferSource();
 	@Unique
-	private final OutlineBufferSource outlineBufferSource = new OutlineBufferSource(buffered);
+	private final OutlineVertexConsumerProvider outlineVertexConsumers = new OutlineVertexConsumerProvider(buffered);
 	@Unique
 	private int begins = 0;
 	@Unique
 	private int maxBegins = 0;
 	@Shadow
 	@Final
-	private MultiBufferSource.BufferSource bufferSource;
+	private VertexConsumerProvider.Immediate entityVertexConsumers;
 
 	@Shadow
 	@Final
-	private MultiBufferSource.BufferSource crumblingBufferSource;
+	private VertexConsumerProvider.Immediate effectVertexConsumers;
 
 	@Shadow
 	@Final
-	private ChunkBufferBuilderPack fixedBufferPack;
+	private BlockBufferBuilderStorage blockBufferBuilders;
 
-	@Inject(method = "bufferSource", at = @At("HEAD"), cancellable = true)
-	private void batchedentityrendering$replaceBufferSource(CallbackInfoReturnable<MultiBufferSource.BufferSource> cir) {
+	@Inject(method = "getEntityVertexConsumers", at = @At("HEAD"), cancellable = true)
+	private void batchedentityrendering$replaceBufferSource(CallbackInfoReturnable<VertexConsumerProvider.Immediate> cir) {
 		if (begins == 0) {
 			return;
 		}
@@ -48,15 +48,15 @@ public class MixinRenderBuffers implements RenderBuffersExt, MemoryTrackingRende
 		cir.setReturnValue(buffered);
 	}
 
-	@Inject(method = "crumblingBufferSource", at = @At("HEAD"), cancellable = true)
-	private void batchedentityrendering$replaceCrumblingBufferSource(CallbackInfoReturnable<MultiBufferSource.BufferSource> cir) {
+	@Inject(method = "getEffectVertexConsumers", at = @At("HEAD"), cancellable = true)
+	private void batchedentityrendering$replaceCrumblingBufferSource(CallbackInfoReturnable<VertexConsumerProvider.Immediate> cir) {
 		if (begins == 0) {
 			return;
 		}
 
 		// NB: We can return the same MultiBufferSource here as long as the block entity and its breaking animation
 		// use different render layers. This seems like a sound assumption to make. This only works with our fully
-		// buffered vertex consumer provider - vanilla's bufferSource cannot be used here since it would try to return the
+		// buffered vertex consumer provider - vanilla's entityVertexConsumers cannot be used here since it would try to return the
 		// same buffer for the block entity and its breaking animation in many cases.
 		//
 		// If anything goes wrong here, Vanilla *will* catch the "duplicate delegates" error, so
@@ -66,13 +66,13 @@ public class MixinRenderBuffers implements RenderBuffersExt, MemoryTrackingRende
 		cir.setReturnValue(buffered.getUnflushableWrapper());
 	}
 
-	@Inject(method = "outlineBufferSource", at = @At("HEAD"), cancellable = true)
-	private void batchedentityrendering$replaceOutlineBufferSource(CallbackInfoReturnable<OutlineBufferSource> provider) {
+	@Inject(method = "getOutlineVertexConsumers", at = @At("HEAD"), cancellable = true)
+	private void batchedentityrendering$replaceOutlineBufferSource(CallbackInfoReturnable<OutlineVertexConsumerProvider> provider) {
 		if (begins == 0) {
 			return;
 		}
 
-		provider.setReturnValue(outlineBufferSource);
+		provider.setReturnValue(outlineVertexConsumers);
 	}
 
 	@Override
@@ -102,7 +102,7 @@ public class MixinRenderBuffers implements RenderBuffersExt, MemoryTrackingRende
 
 	@Override
 	public int getMiscBufferAllocatedSize() {
-		return ((MemoryTrackingBuffer) bufferSource).getAllocatedSize();
+		return ((MemoryTrackingBuffer) entityVertexConsumers).getAllocatedSize();
 	}
 
 	@Override
@@ -113,10 +113,10 @@ public class MixinRenderBuffers implements RenderBuffersExt, MemoryTrackingRende
 	@Override
 	public void freeAndDeleteBuffers() {
 		buffered.freeAndDeleteBuffer();
-		((ChunkBufferBuilderPackAccessor) this.fixedBufferPack).getBuilders().values().forEach(bufferBuilder -> ((MemoryTrackingBuffer) bufferBuilder).freeAndDeleteBuffer());
-		((BufferSourceAccessor) bufferSource).getFixedBuffers().forEach((renderType, bufferBuilder) -> ((MemoryTrackingBuffer) bufferBuilder).freeAndDeleteBuffer());
-		((BufferSourceAccessor) bufferSource).getFixedBuffers().clear();
-		((MemoryTrackingBuffer) ((OutlineBufferSourceAccessor) outlineBufferSource).getOutlineBufferSource()).freeAndDeleteBuffer();
+		((BlockBufferBuilderStorageAccessor) this.blockBufferBuilders).getBuilders().values().forEach(bufferBuilder -> ((MemoryTrackingBuffer) bufferBuilder).freeAndDeleteBuffer());
+		((BufferSourceAccessor) entityVertexConsumers).getFixedBuffers().forEach((renderType, bufferBuilder) -> ((MemoryTrackingBuffer) bufferBuilder).freeAndDeleteBuffer());
+		((BufferSourceAccessor) entityVertexConsumers).getFixedBuffers().clear();
+		((MemoryTrackingBuffer) ((OutlineBufferSourceAccessor) outlineVertexConsumers).getOutlineBufferSource()).freeAndDeleteBuffer();
 	}
 
 	@Override

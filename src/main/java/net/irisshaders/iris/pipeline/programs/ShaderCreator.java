@@ -2,8 +2,6 @@ package net.irisshaders.iris.pipeline.programs;
 
 import com.google.common.collect.ImmutableSet;
 import com.google.common.primitives.Ints;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import net.fabricmc.loader.api.FabricLoader;
 import net.irisshaders.iris.gl.blending.AlphaTest;
 import net.irisshaders.iris.gl.blending.BlendModeOverride;
@@ -24,10 +22,12 @@ import net.irisshaders.iris.uniforms.FrameUpdateNotifier;
 import net.irisshaders.iris.uniforms.VanillaUniforms;
 import net.irisshaders.iris.uniforms.builtin.BuiltinReplacementUniforms;
 import net.irisshaders.iris.uniforms.custom.CustomUniforms;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.PathPackResources;
-import net.minecraft.server.packs.resources.Resource;
-import net.minecraft.server.packs.resources.ResourceProvider;
+import net.minecraft.client.render.VertexFormat;
+import net.minecraft.client.render.VertexFormats;
+import net.minecraft.resource.DirectoryResourcePack;
+import net.minecraft.resource.Resource;
+import net.minecraft.resource.ResourceFactory;
+import net.minecraft.util.Identifier;
 import org.apache.commons.io.IOUtils;
 
 import java.io.ByteArrayInputStream;
@@ -98,7 +98,7 @@ public class ShaderCreator {
 
 		ShaderPrinter.printProgram(name).addSources(transformed).addJson(shaderJsonString).print();
 
-		ResourceProvider shaderResourceFactory = new IrisProgramResourceFactory(shaderJsonString, vertex, geometry, tessControl, tessEval, fragment);
+		ResourceFactory shaderResourceFactory = new IrisProgramResourceFactory(shaderJsonString, vertex, geometry, tessControl, tessEval, fragment);
 
 		List<BufferBlendOverride> overrides = new ArrayList<>();
 		source.getDirectives().getBufferBlendOverrides().forEach(information -> {
@@ -126,7 +126,7 @@ public class ShaderCreator {
 		ShaderAttributeInputs inputs = new ShaderAttributeInputs(vertexFormat, isFullbright, false, isGlint, isText);
 
 		// TODO: Is this check sound in newer versions?
-		boolean isLeash = vertexFormat == DefaultVertexFormat.POSITION_COLOR_LIGHTMAP;
+		boolean isLeash = vertexFormat == VertexFormats.POSITION_COLOR_LIGHT;
 		String vertex = ShaderSynthesizer.vsh(true, inputs, fogMode, entityLighting, isLeash);
 		String fragment = ShaderSynthesizer.fsh(inputs, fogMode, alpha, intensityTex, isLeash);
 
@@ -173,17 +173,17 @@ public class ShaderCreator {
 			.addJson(shaderJsonString)
 			.print();
 
-		ResourceProvider shaderResourceFactory = new IrisProgramResourceFactory(shaderJsonString, vertex, null, null, null, fragment);
+		ResourceFactory shaderResourceFactory = new IrisProgramResourceFactory(shaderJsonString, vertex, null, null, null, fragment);
 
 		return new FallbackShader(shaderResourceFactory, name, vertexFormat, writingToBeforeTranslucent,
 			writingToAfterTranslucent, blendModeOverride, alpha.reference(), parent);
 	}
 
 	private record IrisProgramResourceFactory(String json, String vertex, String geometry, String tessControl,
-											  String tessEval, String fragment) implements ResourceProvider {
+											  String tessEval, String fragment) implements ResourceFactory {
 
 		@Override
-		public Optional<Resource> getResource(ResourceLocation id) {
+		public Optional<Resource> getResource(Identifier id) {
 			final String path = id.getPath();
 
 			if (path.endsWith("json")) {
@@ -216,13 +216,13 @@ public class ShaderCreator {
 	private static class StringResource extends Resource {
 		private final String content;
 
-		private StringResource(ResourceLocation id, String content) {
-			super(new PathPackResources("<iris shaderpack shaders>", FabricLoader.getInstance().getConfigDir(), true), () -> new ByteArrayInputStream(content.getBytes(StandardCharsets.UTF_8)));
+		private StringResource(Identifier id, String content) {
+			super(new DirectoryResourcePack("<iris shaderpack shaders>", FabricLoader.getInstance().getConfigDir(), true), () -> new ByteArrayInputStream(content.getBytes(StandardCharsets.UTF_8)));
 			this.content = content;
 		}
 
 		@Override
-		public InputStream open() {
+		public InputStream getInputStream() {
 			return IOUtils.toInputStream(content, StandardCharsets.UTF_8);
 		}
 	}

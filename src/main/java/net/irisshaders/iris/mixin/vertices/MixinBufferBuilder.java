@@ -1,12 +1,5 @@
 package net.irisshaders.iris.mixin.vertices;
 
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferVertexConsumer;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.DefaultedVertexConsumer;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.blaze3d.vertex.VertexFormatElement;
 import net.irisshaders.iris.shaderpack.materialmap.WorldRenderingSettings;
 import net.irisshaders.iris.uniforms.CapturedRenderingState;
 import net.irisshaders.iris.vertices.BlockSensitiveBufferBuilder;
@@ -17,6 +10,13 @@ import net.irisshaders.iris.vertices.IrisExtendedBufferBuilder;
 import net.irisshaders.iris.vertices.IrisVertexFormats;
 import net.irisshaders.iris.vertices.NormI8;
 import net.irisshaders.iris.vertices.NormalHelper;
+import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.BufferVertexConsumer;
+import net.minecraft.client.render.FixedColorVertexConsumer;
+import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.VertexFormat;
+import net.minecraft.client.render.VertexFormatElement;
+import net.minecraft.client.render.VertexFormats;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
@@ -34,7 +34,7 @@ import java.nio.ByteBuffer;
  * Dynamically and transparently extends the vanilla vertex formats with additional data
  */
 @Mixin(BufferBuilder.class)
-public abstract class MixinBufferBuilder extends DefaultedVertexConsumer implements BufferVertexConsumer, BlockSensitiveBufferBuilder, ExtendingBufferBuilder, IrisExtendedBufferBuilder {
+public abstract class MixinBufferBuilder extends FixedColorVertexConsumer implements BufferVertexConsumer, BlockSensitiveBufferBuilder, ExtendingBufferBuilder, IrisExtendedBufferBuilder {
 	@Unique
 	private final BufferBuilderPolygonView polygon = new BufferBuilderPolygonView();
 	@Unique
@@ -63,19 +63,19 @@ public abstract class MixinBufferBuilder extends DefaultedVertexConsumer impleme
 	private ByteBuffer buffer;
 
 	@Shadow
-	private VertexFormat.Mode mode;
+	private VertexFormat.DrawMode drawMode;
 
 	@Shadow
 	private VertexFormat format;
 
 	@Shadow
-	private int nextElementByte;
+	private int elementOffset;
 
 	@Shadow
 	private @Nullable VertexFormatElement currentElement;
 
 	@Shadow
-	public abstract void begin(VertexFormat.Mode drawMode, VertexFormat vertexFormat);
+	public abstract void begin(VertexFormat.DrawMode drawMode, VertexFormat vertexFormat);
 
 	@Shadow
 	public abstract void putShort(int i, short s);
@@ -84,15 +84,15 @@ public abstract class MixinBufferBuilder extends DefaultedVertexConsumer impleme
 	public abstract void nextElement();
 
 	@Override
-	public void iris$beginWithoutExtending(VertexFormat.Mode drawMode, VertexFormat vertexFormat) {
+	public void iris$beginWithoutExtending(VertexFormat.DrawMode drawMode, VertexFormat vertexFormat) {
 		iris$shouldNotExtend = true;
 		begin(drawMode, vertexFormat);
 		iris$shouldNotExtend = false;
 	}
 
 	@Override
-	public @NotNull VertexConsumer uv2(int pBufferVertexConsumer0, int pInt1) {
-		return BufferVertexConsumer.super.uv2(pBufferVertexConsumer0, pInt1);
+	public @NotNull VertexConsumer light(int pBufferVertexConsumer0, int pInt1) {
+		return BufferVertexConsumer.super.light(pBufferVertexConsumer0, pInt1);
 	}
 
 	@ModifyVariable(method = "begin", at = @At("HEAD"), argsOnly = true)
@@ -105,17 +105,17 @@ public abstract class MixinBufferBuilder extends DefaultedVertexConsumer impleme
 			return format;
 		}
 
-		if (format == DefaultVertexFormat.BLOCK) {
+		if (format == VertexFormats.POSITION_COLOR_TEXTURE_LIGHT_NORMAL) {
 			extending = true;
 			iris$isTerrain = true;
 			injectNormalAndUV1 = false;
 			return IrisVertexFormats.TERRAIN;
-		} else if (format == DefaultVertexFormat.NEW_ENTITY) {
+		} else if (format == VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL) {
 			extending = true;
 			iris$isTerrain = false;
 			injectNormalAndUV1 = false;
 			return IrisVertexFormats.ENTITY;
-		} else if (format == DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP) {
+		} else if (format == VertexFormats.POSITION_COLOR_TEXTURE_LIGHT) {
 			extending = true;
 			iris$isTerrain = false;
 			injectNormalAndUV1 = true;
@@ -130,13 +130,13 @@ public abstract class MixinBufferBuilder extends DefaultedVertexConsumer impleme
 		iris$vertexCount = 0;
 	}
 
-	@Inject(method = "endVertex", at = @At("HEAD"))
+	@Inject(method = "next", at = @At("HEAD"))
 	private void iris$beforeNext(CallbackInfo ci) {
 		if (!extending) {
 			return;
 		}
 
-		if (injectNormalAndUV1 && currentElement == DefaultVertexFormat.ELEMENT_NORMAL) {
+		if (injectNormalAndUV1 && currentElement == VertexFormats.NORMAL_ELEMENT) {
 			this.putInt(0, 0);
 			this.nextElement();
 		}
@@ -163,7 +163,7 @@ public abstract class MixinBufferBuilder extends DefaultedVertexConsumer impleme
 		this.nextElement();
 		if (iris$isTerrain) {
 			// MID_BLOCK_ELEMENT
-			int posIndex = this.nextElementByte - 48;
+			int posIndex = this.elementOffset - 48;
 			float x = buffer.getFloat(posIndex);
 			float y = buffer.getFloat(posIndex + 4);
 			float z = buffer.getFloat(posIndex + 8);
@@ -173,7 +173,7 @@ public abstract class MixinBufferBuilder extends DefaultedVertexConsumer impleme
 
 		iris$vertexCount++;
 
-		if (mode == VertexFormat.Mode.QUADS && iris$vertexCount == 4 || mode == VertexFormat.Mode.TRIANGLES && iris$vertexCount == 3) {
+		if (drawMode == VertexFormat.DrawMode.QUADS && iris$vertexCount == 4 || drawMode == VertexFormat.DrawMode.TRIANGLES && iris$vertexCount == 3) {
 			fillExtendedData(iris$vertexCount);
 		}
 	}
@@ -182,9 +182,9 @@ public abstract class MixinBufferBuilder extends DefaultedVertexConsumer impleme
 	private void fillExtendedData(int vertexAmount) {
 		iris$vertexCount = 0;
 
-		int stride = format.getVertexSize();
+		int stride = format.getVertexSizeByte();
 
-		polygon.setup(buffer, nextElementByte, stride, vertexAmount);
+		polygon.setup(buffer, elementOffset, stride, vertexAmount);
 
 		float midU = 0;
 		float midV = 0;
@@ -217,13 +217,13 @@ public abstract class MixinBufferBuilder extends DefaultedVertexConsumer impleme
 			// NormalHelper.computeFaceNormalTri(normal, polygon);	// Removed to enable smooth shaded triangles. Mods rendering triangles with bad normals need to recalculate their normals manually or otherwise shading might be inconsistent.
 
 			for (int vertex = 0; vertex < vertexAmount; vertex++) {
-				int packedNormal = buffer.getInt(nextElementByte - normalOffset - stride * vertex); // retrieve per-vertex normal
+				int packedNormal = buffer.getInt(elementOffset - normalOffset - stride * vertex); // retrieve per-vertex normal
 
 				int tangent = NormalHelper.computeTangentSmooth(NormI8.unpackX(packedNormal), NormI8.unpackY(packedNormal), NormI8.unpackZ(packedNormal), polygon);
 
-				buffer.putFloat(nextElementByte - midUOffset - stride * vertex, midU);
-				buffer.putFloat(nextElementByte - midVOffset - stride * vertex, midV);
-				buffer.putInt(nextElementByte - tangentOffset - stride * vertex, tangent);
+				buffer.putFloat(elementOffset - midUOffset - stride * vertex, midU);
+				buffer.putFloat(elementOffset - midVOffset - stride * vertex, midV);
+				buffer.putInt(elementOffset - tangentOffset - stride * vertex, tangent);
 			}
 		} else {
 			NormalHelper.computeFaceNormal(normal, polygon);
@@ -231,17 +231,17 @@ public abstract class MixinBufferBuilder extends DefaultedVertexConsumer impleme
 			int tangent = NormalHelper.computeTangent(normal.x, normal.y, normal.z, polygon);
 
 			for (int vertex = 0; vertex < vertexAmount; vertex++) {
-				buffer.putFloat(nextElementByte - midUOffset - stride * vertex, midU);
-				buffer.putFloat(nextElementByte - midVOffset - stride * vertex, midV);
-				buffer.putInt(nextElementByte - normalOffset - stride * vertex, packedNormal);
-				buffer.putInt(nextElementByte - tangentOffset - stride * vertex, tangent);
+				buffer.putFloat(elementOffset - midUOffset - stride * vertex, midU);
+				buffer.putFloat(elementOffset - midVOffset - stride * vertex, midV);
+				buffer.putInt(elementOffset - normalOffset - stride * vertex, packedNormal);
+				buffer.putInt(elementOffset - tangentOffset - stride * vertex, tangent);
 			}
 		}
 	}
 
 	@Unique
 	private void putInt(int i, int value) {
-		this.buffer.putInt(this.nextElementByte + i, value);
+		this.buffer.putInt(this.elementOffset + i, value);
 	}
 
 	@Override
@@ -268,8 +268,8 @@ public abstract class MixinBufferBuilder extends DefaultedVertexConsumer impleme
 	}
 
 	@Override
-	public VertexFormat.Mode iris$mode() {
-		return mode;
+	public VertexFormat.DrawMode iris$mode() {
+		return drawMode;
 	}
 
 	@Override

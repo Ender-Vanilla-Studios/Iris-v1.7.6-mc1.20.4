@@ -4,26 +4,26 @@ import net.irisshaders.batchedentityrendering.impl.BlendingStateHolder;
 import net.irisshaders.batchedentityrendering.impl.TransparencyType;
 import net.irisshaders.batchedentityrendering.impl.WrappableRenderType;
 import net.irisshaders.iris.mixin.rendertype.RenderTypeAccessor;
-import net.minecraft.client.renderer.RenderStateShard;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.RenderPhase;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
 import java.util.Optional;
 
-public class OuterWrappedRenderType extends RenderType implements WrappableRenderType, BlendingStateHolder {
-	private final RenderStateShard extra;
-	private final RenderType wrapped;
+public class OuterWrappedRenderType extends RenderLayer implements WrappableRenderType, BlendingStateHolder {
+	private final RenderPhase extra;
+	private final RenderLayer wrapped;
 
-	public OuterWrappedRenderType(String name, RenderType wrapped, RenderStateShard extra) {
-		super(name, wrapped.format(), wrapped.mode(), wrapped.bufferSize(),
-			wrapped.affectsCrumbling(), shouldSortOnUpload(wrapped), wrapped::setupRenderState, wrapped::clearRenderState);
+	public OuterWrappedRenderType(String name, RenderLayer wrapped, RenderPhase extra) {
+		super(name, wrapped.getVertexFormat(), wrapped.getDrawMode(), wrapped.getExpectedBufferSize(),
+			wrapped.hasCrumbling(), shouldSortOnUpload(wrapped), wrapped::startDrawing, wrapped::endDrawing);
 
 		this.extra = extra;
 		this.wrapped = wrapped;
 	}
 
-	public static OuterWrappedRenderType wrapExactlyOnce(String name, RenderType wrapped, RenderStateShard extra) {
+	public static OuterWrappedRenderType wrapExactlyOnce(String name, RenderLayer wrapped, RenderPhase extra) {
 		if (wrapped instanceof OuterWrappedRenderType) {
 			wrapped = ((OuterWrappedRenderType) wrapped).unwrap();
 		}
@@ -31,32 +31,32 @@ public class OuterWrappedRenderType extends RenderType implements WrappableRende
 		return new OuterWrappedRenderType(name, wrapped, extra);
 	}
 
-	private static boolean shouldSortOnUpload(RenderType type) {
+	private static boolean shouldSortOnUpload(RenderLayer type) {
 		return ((RenderTypeAccessor) type).shouldSortOnUpload();
 	}
 
 	@Override
-	public void setupRenderState() {
-		extra.setupRenderState();
+	public void startDrawing() {
+		extra.startDrawing();
 
-		super.setupRenderState();
+		super.startDrawing();
 	}
 
 	@Override
-	public void clearRenderState() {
-		super.clearRenderState();
+	public void endDrawing() {
+		super.endDrawing();
 
-		extra.clearRenderState();
+		extra.endDrawing();
 	}
 
 	@Override
-	public RenderType unwrap() {
+	public RenderLayer unwrap() {
 		return this.wrapped;
 	}
 
 	@Override
-	public Optional<RenderType> outline() {
-		return this.wrapped.outline();
+	public Optional<RenderLayer> getAffectedOutline() {
+		return this.wrapped.getAffectedOutline();
 	}
 
 	@Override

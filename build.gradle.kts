@@ -1,21 +1,17 @@
 import org.ajoberstar.grgit.Grgit
-import org.apache.commons.io.FileUtils
 import org.gradle.nativeplatform.platform.internal.DefaultNativePlatform
-import java.net.URI
-import java.net.URL
-import java.nio.file.Files
 
 object Constants {
     // https://fabricmc.net/develop/
     const val MINECRAFT_VERSION: String = "1.20.4"
-    const val FABRIC_LOADER_VERSION: String = "0.15.6"
+    const val FABRIC_LOADER_VERSION: String = "0.20.1"
     const val FABRIC_API_VERSION: String = "0.96.0+1.20.4"
 
     // https://semver.org/
     const val MOD_VERSION: String = "1.7.6"
 
-    const val CUSTOM_SODIUM: Boolean = false
-    const val CUSTOM_SODIUM_NAME: String = "sodium-fabric-0.5.12-snapshot+mc1.20.1-build.612.jar"
+    const val CUSTOM_SODIUM: Boolean = true
+    const val CUSTOM_SODIUM_NAME: String = "sodium-fabric-0.5.13-snapshot+mc1.20.4-local.jar"
 
     const val IS_SHARED_BETA: Boolean = false
     const val ACTIVATE_RENDERDOC: Boolean = true
@@ -26,6 +22,10 @@ object Constants {
 }
 
 repositories {
+    maven("https://maven.fabricmc.net/") {
+        name = "Fabric"
+    }
+
     exclusiveContent {
         forRepository {
             maven {
@@ -41,10 +41,6 @@ repositories {
 }
 
 plugins {
-    // Unlike most projects, we choose to pin the specific version of Loom.
-    // This prevents a lot of issues where the build script can fail randomly because the Fabric Maven server
-    // is not reachable for some reason, and it makes builds much more reproducible. Observation also shows that it
-    // really helps to improve startup times on slow connections.
     id("fabric-loom") version "1.9.2"
     id("org.ajoberstar.grgit") version "5.2.2"
     id("com.github.gmazzo.buildconfig") version "5.3.5"
@@ -58,22 +54,6 @@ base {
 }
 
 loom {
-    runs {
-        create("clientWithQuickplay") {
-            client()
-            isIdeConfigGenerated = true
-            programArgs("--launch_target", "net.fabricmc.loader.impl.launch.knot.KnotClient")
-            mainClass.set("net.covers1624.devlogin.DevLogin")
-            projectDir.resolve("run").resolve("mods").resolve(Constants.MINECRAFT_VERSION).mkdirs()
-            vmArgs("-Dfabric.modsFolder=" + projectDir.resolve("run").resolve("mods").resolve(Constants.MINECRAFT_VERSION).absolutePath)
-            programArgs("--quickPlaySingleplayer", "World For " + Constants.MINECRAFT_VERSION)
-            if (Constants.ACTIVATE_RENDERDOC && DefaultNativePlatform.getCurrentOperatingSystem().isLinux) {
-                environmentVariable("LD_PRELOAD", "/usr/lib/librenderdoc.so")
-            }
-            vmArgs("-Dsodium.checks.issue2561=false")
-        }
-    }
-
     mixin {
         useLegacyMixinAp = false
     }
@@ -153,7 +133,7 @@ java {
 
 dependencies {
     minecraft(group = "com.mojang", name = "minecraft", version = Constants.MINECRAFT_VERSION)
-    mappings(loom.officialMojangMappings())
+    mappings("net.fabricmc:yarn:1.20.4+build.3:v2")
     modImplementation(group = "net.fabricmc", name = "fabric-loader", version = Constants.FABRIC_LOADER_VERSION)
     localRuntime("net.covers1624:DevLogin:0.1.0.5")
 

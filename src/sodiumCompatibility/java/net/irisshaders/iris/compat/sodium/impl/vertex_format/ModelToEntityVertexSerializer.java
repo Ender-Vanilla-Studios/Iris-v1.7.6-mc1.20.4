@@ -37,7 +37,7 @@ public class ModelToEntityVertexSerializer implements VertexSerializer {
 				MemoryUtil.memPutInt(dst + 50, tangent);
 
 				src += ModelVertex.STRIDE;
-				dst += IrisVertexFormats.ENTITY.getVertexSize();
+				dst += IrisVertexFormats.ENTITY.getVertexSizeByte();
 			}
 		}
 	}

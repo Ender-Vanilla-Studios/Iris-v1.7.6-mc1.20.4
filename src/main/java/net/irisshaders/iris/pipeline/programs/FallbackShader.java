@@ -1,10 +1,7 @@
 package net.irisshaders.iris.pipeline.programs;
 
 import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.shaders.ProgramManager;
-import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import net.irisshaders.iris.gl.IrisRenderSystem;
 import net.irisshaders.iris.gl.blending.BlendModeOverride;
 import net.irisshaders.iris.gl.framebuffer.GlFramebuffer;
@@ -12,30 +9,33 @@ import net.irisshaders.iris.gl.texture.TextureType;
 import net.irisshaders.iris.pipeline.IrisRenderingPipeline;
 import net.irisshaders.iris.samplers.IrisSamplers;
 import net.irisshaders.iris.uniforms.CapturedRenderingState;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.server.packs.resources.ResourceProvider;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.GlProgramManager;
+import net.minecraft.client.gl.GlUniform;
+import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.render.VertexFormat;
+import net.minecraft.resource.ResourceFactory;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 import java.util.List;
 
-public class FallbackShader extends ShaderInstance {
+public class FallbackShader extends ShaderProgram {
 	private final IrisRenderingPipeline parent;
 	private final BlendModeOverride blendModeOverride;
 	private final GlFramebuffer writingToBeforeTranslucent;
 	private final GlFramebuffer writingToAfterTranslucent;
 
 	@Nullable
-	private final Uniform FOG_DENSITY;
+	private final GlUniform FOG_DENSITY;
 
 	@Nullable
-	private final Uniform FOG_IS_EXP2;
+	private final GlUniform FOG_IS_EXP2;
 	private final int gtexture;
 	private final int overlay;
 	private final int lightmap;
 
-	public FallbackShader(ResourceProvider resourceFactory, String string, VertexFormat vertexFormat,
+	public FallbackShader(ResourceFactory resourceFactory, String string, VertexFormat vertexFormat,
 						  GlFramebuffer writingToBeforeTranslucent, GlFramebuffer writingToAfterTranslucent,
 						  BlendModeOverride blendModeOverride, float alphaValue, IrisRenderingPipeline parent) throws IOException {
 		super(resourceFactory, string, vertexFormat);
@@ -48,12 +48,12 @@ public class FallbackShader extends ShaderInstance {
 		this.FOG_DENSITY = this.getUniform("FogDensity");
 		this.FOG_IS_EXP2 = this.getUniform("FogIsExp2");
 
-		this.gtexture = GlStateManager._glGetUniformLocation(getId(), "gtexture");
-		this.overlay = GlStateManager._glGetUniformLocation(getId(), "overlay");
-		this.lightmap = GlStateManager._glGetUniformLocation(getId(), "lightmap");
+		this.gtexture = GlStateManager._glGetUniformLocation(getGlRef(), "gtexture");
+		this.overlay = GlStateManager._glGetUniformLocation(getGlRef(), "overlay");
+		this.lightmap = GlStateManager._glGetUniformLocation(getGlRef(), "lightmap");
 
 
-		Uniform ALPHA_TEST_VALUE = this.getUniform("AlphaTestValue");
+		GlUniform ALPHA_TEST_VALUE = this.getUniform("AlphaTestValue");
 
 		if (ALPHA_TEST_VALUE != null) {
 			ALPHA_TEST_VALUE.set(alphaValue);
@@ -61,18 +61,18 @@ public class FallbackShader extends ShaderInstance {
 	}
 
 	@Override
-	public void clear() {
-		super.clear();
+	public void unbind() {
+		super.unbind();
 
 		if (this.blendModeOverride != null) {
 			BlendModeOverride.restore();
 		}
 
-		Minecraft.getInstance().getMainRenderTarget().bindWrite(false);
+		MinecraftClient.getInstance().getFramebuffer().beginWrite(false);
 	}
 
 	@Override
-	public void apply() {
+	public void bind() {
 		if (FOG_DENSITY != null && FOG_IS_EXP2 != null) {
 			float fogDensity = CapturedRenderingState.INSTANCE.getFogDensity();
 
@@ -89,10 +89,10 @@ public class FallbackShader extends ShaderInstance {
 		IrisRenderSystem.bindTextureToUnit(TextureType.TEXTURE_2D.getGlType(), IrisSamplers.OVERLAY_TEXTURE_UNIT, RenderSystem.getShaderTexture(1));
 		IrisRenderSystem.bindTextureToUnit(TextureType.TEXTURE_2D.getGlType(), IrisSamplers.LIGHTMAP_TEXTURE_UNIT, RenderSystem.getShaderTexture(2));
 
-		ProgramManager.glUseProgram(this.getId());
+		GlProgramManager.useProgram(this.getGlRef());
 
-		List<Uniform> uniformList = super.uniforms;
-		for (Uniform uniform : uniformList) {
+		List<GlUniform> uniformList = super.uniforms;
+		for (GlUniform uniform : uniformList) {
 			uploadIfNotNull(uniform);
 		}
 
@@ -111,7 +111,7 @@ public class FallbackShader extends ShaderInstance {
 		}
 	}
 
-	private void uploadIfNotNull(Uniform uniform) {
+	private void uploadIfNotNull(GlUniform uniform) {
 		if (uniform != null) {
 			uniform.upload();
 		}

@@ -2,10 +2,6 @@ package net.irisshaders.batchedentityrendering.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -17,6 +13,10 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.client.render.WorldRenderer;
+import net.minecraft.client.world.ClientWorld;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityType;
 
 /**
  * Sorts the entity list to allow entities of the same type to be properly batched. Without sorting, entities are
@@ -37,15 +37,15 @@ import java.util.Map;
  * use a priority of 999 to apply before most other mixins to this method, meaning that other mods adding entities to
  * the rendering list (like Twilight Forest) are more likely to have these added entities sorted.
  */
-@Mixin(value = LevelRenderer.class, priority = 999)
+@Mixin(value = WorldRenderer.class, priority = 999)
 public class MixinLevelRenderer_EntityListSorting {
 	@Shadow
-	private ClientLevel level;
+	private ClientWorld world;
 
-	@WrapOperation(method = "renderLevel", at = @At(value = "INVOKE", target = "Ljava/lang/Iterable;iterator()Ljava/util/Iterator;"))
+	@WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Ljava/lang/Iterable;iterator()Ljava/util/Iterator;"))
 	private Iterator<Entity> batchedentityrendering$sortEntityList(Iterable<Entity> instance, Operation<Iterator<Entity>> original) {
 		// Sort the entity list first in order to allow vanilla's entity batching code to work better.
-		this.level.getProfiler().push("sortEntityList");
+		this.world.getProfiler().push("sortEntityList");
 
 		Map<EntityType<?>, List<Entity>> sortedEntities = new HashMap<>();
 
@@ -56,7 +56,7 @@ public class MixinLevelRenderer_EntityListSorting {
 
 		sortedEntities.values().forEach(entities::addAll);
 
-		this.level.getProfiler().pop();
+		this.world.getProfiler().pop();
 
 		return entities.iterator();
 	}

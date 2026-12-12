@@ -1,7 +1,5 @@
 package net.irisshaders.iris.compat.sodium.mixin.vertex_format;
 
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import me.jellysquid.mods.sodium.client.render.vertex.buffer.ExtendedBufferBuilder;
 import me.jellysquid.mods.sodium.client.render.vertex.buffer.SodiumBufferBuilder;
 import net.caffeinemc.mods.sodium.api.vertex.attributes.common.NormalAttribute;
@@ -15,6 +13,8 @@ import net.irisshaders.iris.vertices.ExtendedDataHelper;
 import net.irisshaders.iris.vertices.IrisExtendedBufferBuilder;
 import net.irisshaders.iris.vertices.NormI8;
 import net.irisshaders.iris.vertices.NormalHelper;
+import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.VertexFormat;
 import org.joml.Vector3f;
 import org.lwjgl.system.MemoryUtil;
 import org.spongepowered.asm.mixin.Final;
@@ -155,7 +155,7 @@ public abstract class MixinSodiumBufferBuilder implements BlockSensitiveBufferBu
 		}
 	}
 
-	@Inject(method = "endVertex", at = @At("HEAD"))
+	@Inject(method = "next", at = @At("HEAD"))
 	private void onEndVertex(CallbackInfo ci) {
 		IrisExtendedBufferBuilder ext = (IrisExtendedBufferBuilder) builder;
 
@@ -188,10 +188,10 @@ public abstract class MixinSodiumBufferBuilder implements BlockSensitiveBufferBu
 
 		ext.iris$incrementVertexCount();
 
-		VertexFormat.Mode mode = ext.iris$mode();
+		VertexFormat.DrawMode mode = ext.iris$mode();
 		int vertexCount = ext.iris$vertexCount();
 
-		if (mode == VertexFormat.Mode.QUADS && vertexCount == 4 || mode == VertexFormat.Mode.TRIANGLES && vertexCount == 3) {
+		if (mode == VertexFormat.DrawMode.QUADS && vertexCount == 4 || mode == VertexFormat.DrawMode.TRIANGLES && vertexCount == 3) {
 			fillExtendedData(vertexCount);
 		}
 	}
@@ -202,7 +202,7 @@ public abstract class MixinSodiumBufferBuilder implements BlockSensitiveBufferBu
 
 		ext.iris$resetVertexCount();
 
-		int stride = ext.iris$format().getVertexSize();
+		int stride = ext.iris$format().getVertexSizeByte();
 
 		long ptr = MemoryUtil.memAddress(builder.sodium$getBuffer(), this.builder.sodium$getElementOffset());
 		polygon.setup(ptr, attributeOffsetPosition, attributeOffsetTexture, stride, vertexAmount);

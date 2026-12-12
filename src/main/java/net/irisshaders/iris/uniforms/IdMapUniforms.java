@@ -6,13 +6,13 @@ import net.irisshaders.iris.gl.uniform.UniformHolder;
 import net.irisshaders.iris.gl.uniform.UniformUpdateFrequency;
 import net.irisshaders.iris.shaderpack.IdMap;
 import net.irisshaders.iris.shaderpack.materialmap.NamespacedId;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.registry.Registries;
+import net.minecraft.util.Hand;
+import net.minecraft.util.Identifier;
 import org.jetbrains.annotations.NotNull;
 import org.joml.Vector3f;
 
@@ -24,8 +24,8 @@ public final class IdMapUniforms {
 	}
 
 	public static void addIdMapUniforms(FrameUpdateNotifier notifier, UniformHolder uniforms, IdMap idMap, boolean isOldHandLight) {
-		HeldItemSupplier mainHandSupplier = new HeldItemSupplier(InteractionHand.MAIN_HAND, idMap.getItemIdMap(), isOldHandLight);
-		HeldItemSupplier offHandSupplier = new HeldItemSupplier(InteractionHand.OFF_HAND, idMap.getItemIdMap(), false);
+		HeldItemSupplier mainHandSupplier = new HeldItemSupplier(Hand.MAIN_HAND, idMap.getItemIdMap(), isOldHandLight);
+		HeldItemSupplier offHandSupplier = new HeldItemSupplier(Hand.OFF_HAND, idMap.getItemIdMap(), false);
 		notifier.addListener(mainHandSupplier::update);
 		notifier.addListener(offHandSupplier::update);
 
@@ -43,17 +43,17 @@ public final class IdMapUniforms {
 	 * to an integer, and the old hand light value to map offhand to main hand.
 	 */
 	private static class HeldItemSupplier {
-		private final InteractionHand hand;
+		private final Hand hand;
 		private final Object2IntFunction<NamespacedId> itemIdMap;
 		private final boolean applyOldHandLight;
 		private int intID;
 		private int lightValue;
 		private Vector3f lightColor;
 
-		HeldItemSupplier(InteractionHand hand, Object2IntFunction<NamespacedId> itemIdMap, boolean shouldApplyOldHandLight) {
+		HeldItemSupplier(Hand hand, Object2IntFunction<NamespacedId> itemIdMap, boolean shouldApplyOldHandLight) {
 			this.hand = hand;
 			this.itemIdMap = itemIdMap;
-			this.applyOldHandLight = shouldApplyOldHandLight && hand == InteractionHand.MAIN_HAND;
+			this.applyOldHandLight = shouldApplyOldHandLight && hand == Hand.MAIN_HAND;
 		}
 
 		private void invalidate() {
@@ -63,7 +63,7 @@ public final class IdMapUniforms {
 		}
 
 		public void update() {
-			LocalPlayer player = Minecraft.getInstance().player;
+			ClientPlayerEntity player = MinecraftClient.getInstance().player;
 
 			if (player == null) {
 				// Not valid when the player doesn't exist
@@ -71,7 +71,7 @@ public final class IdMapUniforms {
 				return;
 			}
 
-			ItemStack heldStack = player.getItemInHand(hand);
+			ItemStack heldStack = player.getStackInHand(hand);
 
 			if (heldStack == null) {
 				invalidate();
@@ -85,21 +85,21 @@ public final class IdMapUniforms {
 				return;
 			}
 
-			ResourceLocation heldItemId = BuiltInRegistries.ITEM.getKey(heldItem);
+			Identifier heldItemId = Registries.ITEM.getId(heldItem);
 			intID = itemIdMap.applyAsInt(new NamespacedId(heldItemId.getNamespace(), heldItemId.getPath()));
 
 			IrisItemLightProvider lightProvider = (IrisItemLightProvider) heldItem;
-			lightValue = lightProvider.getLightEmission(Minecraft.getInstance().player, heldStack);
+			lightValue = lightProvider.getLightEmission(MinecraftClient.getInstance().player, heldStack);
 
 			if (applyOldHandLight) {
 				lightProvider = applyOldHandLighting(player, lightProvider);
 			}
 
-			lightColor = lightProvider.getLightColor(Minecraft.getInstance().player, heldStack);
+			lightColor = lightProvider.getLightColor(MinecraftClient.getInstance().player, heldStack);
 		}
 
-		private IrisItemLightProvider applyOldHandLighting(@NotNull LocalPlayer player, IrisItemLightProvider existing) {
-			ItemStack offHandStack = player.getItemInHand(InteractionHand.OFF_HAND);
+		private IrisItemLightProvider applyOldHandLighting(@NotNull ClientPlayerEntity player, IrisItemLightProvider existing) {
+			ItemStack offHandStack = player.getStackInHand(Hand.OFF_HAND);
 
 			if (offHandStack == null) {
 				return existing;
@@ -112,7 +112,7 @@ public final class IdMapUniforms {
 			}
 
 			IrisItemLightProvider lightProvider = (IrisItemLightProvider) offHandItem;
-			int newEmission = lightProvider.getLightEmission(Minecraft.getInstance().player, offHandStack);
+			int newEmission = lightProvider.getLightEmission(MinecraftClient.getInstance().player, offHandStack);
 
 			if (lightValue < newEmission) {
 				lightValue = newEmission;

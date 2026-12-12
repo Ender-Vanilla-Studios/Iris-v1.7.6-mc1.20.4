@@ -7,7 +7,7 @@ import me.jellysquid.mods.sodium.client.render.chunk.vertex.format.ChunkVertexEn
 import me.jellysquid.mods.sodium.client.render.chunk.vertex.format.ChunkVertexType;
 import net.irisshaders.iris.compat.sodium.impl.vertex_format.IrisChunkMeshAttributes;
 import net.irisshaders.iris.compat.sodium.impl.vertex_format.IrisGlVertexAttributeFormat;
-import net.minecraft.util.Mth;
+import net.minecraft.util.math.MathHelper;
 
 /**
  * Like HFPModelVertexType, but extended to support Iris. The extensions aren't particularly efficient right now.
@@ -75,8 +75,8 @@ public class XHFPModelVertexType implements ChunkVertexType {
 	}
 
 	public static int encodeLight(int light) {
-		int sky = Mth.clamp((light >>> 16) & 0xFF, 8, 248);
-		int block = Mth.clamp((light >>>  0) & 0xFF, 8, 248);
+		int sky = MathHelper.clamp((light >>> 16) & 0xFF, 8, 248);
+		int block = MathHelper.clamp((light >>>  0) & 0xFF, 8, 248);
 
 		return (block << 0) | (sky << 8);
 	}
@@ -91,6 +91,25 @@ public class XHFPModelVertexType implements ChunkVertexType {
 		// Shift the sign-bit to the least significant bit's position
 		// (0) if positive, (1) if negative
 		return (x >>> 31);
+	}
+
+	private static final float POSITION_SCALE = 1.0f / POSITION_MAX_VALUE;
+	private static final float POSITION_OFFSET = -MODEL_ORIGIN;
+	private static final float TEXTURE_SCALE = 1.0f / TEXTURE_MAX_VALUE;
+
+	@Override
+	public float getPositionScale() {
+		return POSITION_SCALE;
+	}
+
+	@Override
+	public float getPositionOffset() {
+		return POSITION_OFFSET;
+	}
+
+	@Override
+	public float getTextureScale() {
+		return TEXTURE_SCALE;
 	}
 
 	@Override

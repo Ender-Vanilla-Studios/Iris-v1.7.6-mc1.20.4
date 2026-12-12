@@ -1,25 +1,25 @@
 package net.irisshaders.iris.gui.debug;
 
 import net.irisshaders.iris.gl.shader.ShaderCompileException;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.AbstractScrollWidget;
-import net.minecraft.client.gui.components.MultiLineTextWidget;
-import net.minecraft.client.gui.layouts.GridLayout;
-import net.minecraft.client.gui.layouts.LayoutSettings;
-import net.minecraft.client.gui.layouts.SpacerElement;
-import net.minecraft.client.gui.narration.NarratedElementType;
-import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.client.font.TextRenderer;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.narration.NarrationMessageBuilder;
+import net.minecraft.client.gui.screen.narration.NarrationPart;
+import net.minecraft.client.gui.widget.EmptyWidget;
+import net.minecraft.client.gui.widget.GridWidget;
+import net.minecraft.client.gui.widget.MultilineTextWidget;
+import net.minecraft.client.gui.widget.Positioner;
+import net.minecraft.client.gui.widget.ScrollableWidget;
+import net.minecraft.text.MutableText;
+import net.minecraft.text.Text;
 
 public class DebugTextWidget
-	extends AbstractScrollWidget {
-	private final Font font;
+	extends ScrollableWidget {
+	private final TextRenderer font;
 	private final Content content;
 
-	public DebugTextWidget(int i, int j, int k, int l, Font arg, Exception exception) {
-		super(i, j, k, l, Component.empty());
+	public DebugTextWidget(int i, int j, int k, int l, TextRenderer arg, Exception exception) {
+		super(i, j, k, l, Text.empty());
 		this.font = arg;
 		this.content = this.buildContent(exception);
 	}
@@ -30,108 +30,108 @@ public class DebugTextWidget
 		}
 		ContentBuilder lv = new ContentBuilder(this.containerWidth());
 		StackTraceElement[] elements = exception.getStackTrace();
-		lv.addHeader(font, Component.literal("Error: "));
-		lv.addSpacer(this.font.lineHeight);
+		lv.addHeader(font, Text.literal("Error: "));
+		lv.addSpacer(this.font.fontHeight);
 		if (exception.getMessage() != null) {
-			lv.addLine(font, Component.literal(exception.getMessage()));
+			lv.addLine(font, Text.literal(exception.getMessage()));
 		}
-		lv.addSpacer(this.font.lineHeight);
+		lv.addSpacer(this.font.fontHeight);
 
-		lv.addHeader(font, Component.literal("Stack trace: "));
-		lv.addSpacer(this.font.lineHeight);
+		lv.addHeader(font, Text.literal("Stack trace: "));
+		lv.addSpacer(this.font.fontHeight);
 
 		for (int i = 0; i < elements.length; ++i) {
 			StackTraceElement element = elements[i];
 			if (element == null) continue;
-			lv.addLine(font, Component.literal(element.toString()));
+			lv.addLine(font, Text.literal(element.toString()));
 			if (i >= elements.length - 1) continue;
-			lv.addSpacer(this.font.lineHeight);
+			lv.addSpacer(this.font.fontHeight);
 		}
 		return lv.build();
 	}
 
 	private Content buildContentShader(ShaderCompileException sce) {
 		ContentBuilder lv = new ContentBuilder(this.containerWidth());
-		lv.addHeader(font, Component.literal("Shader compile error in " + sce.getFilename() + ": "));
-		lv.addSpacer(this.font.lineHeight);
+		lv.addHeader(font, Text.literal("Shader compile error in " + sce.getFilename() + ": "));
+		lv.addSpacer(this.font.fontHeight);
 
-		lv.addLine(font, Component.literal(sce.getError()));
+		lv.addLine(font, Text.literal(sce.getError()));
 		return lv.build();
 	}
 
 	@Override
-	protected int getInnerHeight() {
+	protected int getContentsHeight() {
 		return this.content.container().getHeight();
 	}
 
 	@Override
-	protected boolean scrollbarVisible() {
-		return this.getInnerHeight() > this.height;
+	protected boolean overflows() {
+		return this.getContentsHeight() > this.height;
 	}
 
 	@Override
-	protected double scrollRate() {
-		return this.font.lineHeight;
+	protected double getDeltaYPerScroll() {
+		return this.font.fontHeight;
 	}
 
 	@Override
-	protected void renderContents(GuiGraphics arg, int i, int j, float f) {
-		int k = this.getY() + this.innerPadding();
-		int l = this.getX() + this.innerPadding();
-		arg.pose().pushPose();
-		arg.pose().translate(l, k, 0.0);
-		this.content.container().visitWidgets(element -> element.render(arg, i, j, f));
-		arg.pose().popPose();
+	protected void renderContents(DrawContext arg, int i, int j, float f) {
+		int k = this.getY() + this.getPadding();
+		int l = this.getX() + this.getPadding();
+		arg.getMatrices().push();
+		arg.getMatrices().translate(l, k, 0.0);
+		this.content.container().forEachChild(element -> element.render(arg, i, j, f));
+		arg.getMatrices().pop();
 	}
 
 	@Override
-	protected void updateWidgetNarration(NarrationElementOutput arg) {
-		arg.add(NarratedElementType.TITLE, this.content.narration());
+	protected void appendClickableNarrations(NarrationMessageBuilder arg) {
+		arg.put(NarrationPart.TITLE, this.content.narration());
 	}
 
 	private int containerWidth() {
-		return this.width - this.totalInnerPadding();
+		return this.width - this.getPaddingDoubled();
 	}
 
-	record Content(GridLayout container, Component narration) {
+	record Content(GridWidget container, Text narration) {
 	}
 
 	static class ContentBuilder {
 		private final int width;
-		private final GridLayout grid;
-		private final GridLayout.RowHelper helper;
-		private final LayoutSettings alignHeader;
-		private final MutableComponent narration = Component.empty();
+		private final GridWidget grid;
+		private final GridWidget.Adder helper;
+		private final Positioner alignHeader;
+		private final MutableText narration = Text.empty();
 
 		public ContentBuilder(int i) {
 			this.width = i;
-			this.grid = new GridLayout();
-			this.grid.defaultCellSetting().alignHorizontallyLeft();
-			this.helper = this.grid.createRowHelper(1);
-			this.helper.addChild(SpacerElement.width(i));
-			this.alignHeader = this.helper.newCellSettings().alignHorizontallyCenter().paddingHorizontal(32);
+			this.grid = new GridWidget();
+			this.grid.getMainPositioner().alignLeft();
+			this.helper = this.grid.createAdder(1);
+			this.helper.add(EmptyWidget.ofWidth(i));
+			this.alignHeader = this.helper.copyPositioner().alignHorizontalCenter().marginX(32);
 		}
 
-		public void addLine(Font arg, Component arg2) {
+		public void addLine(TextRenderer arg, Text arg2) {
 			this.addLine(arg, arg2, 0);
 		}
 
-		public void addLine(Font arg, Component arg2, int i) {
-			this.helper.addChild(new MultiLineTextWidget(this.width, 1, arg2, arg), this.helper.newCellSettings().paddingBottom(i));
+		public void addLine(TextRenderer arg, Text arg2, int i) {
+			this.helper.add(new MultilineTextWidget(this.width, 1, arg2, arg), this.helper.copyPositioner().marginBottom(i));
 			this.narration.append(arg2).append("\n");
 		}
 
-		public void addHeader(Font arg, Component arg2) {
-			this.helper.addChild(new MultiLineTextWidget(this.width - 64, 1, arg2, arg).setCentered(true), this.alignHeader);
+		public void addHeader(TextRenderer arg, Text arg2) {
+			this.helper.add(new MultilineTextWidget(this.width - 64, 1, arg2, arg).setCentered(true), this.alignHeader);
 			this.narration.append(arg2).append("\n");
 		}
 
 		public void addSpacer(int i) {
-			this.helper.addChild(SpacerElement.height(i));
+			this.helper.add(EmptyWidget.ofHeight(i));
 		}
 
 		public Content build() {
-			this.grid.arrangeElements();
+			this.grid.refreshPositions();
 			return new Content(this.grid, this.narration);
 		}
 	}

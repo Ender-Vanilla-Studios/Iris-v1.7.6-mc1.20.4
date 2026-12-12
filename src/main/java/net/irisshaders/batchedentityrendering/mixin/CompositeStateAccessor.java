@@ -1,12 +1,12 @@
 package net.irisshaders.batchedentityrendering.mixin;
 
-import net.minecraft.client.renderer.RenderStateShard;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.RenderPhase;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(RenderType.CompositeState.class)
+@Mixin(RenderLayer.MultiPhaseParameters.class)
 public interface CompositeStateAccessor {
-	@Accessor("transparencyState")
-	RenderStateShard.TransparencyStateShard getTransparency();
+	@Accessor("transparency")
+	RenderPhase.Transparency getTransparency();
 }

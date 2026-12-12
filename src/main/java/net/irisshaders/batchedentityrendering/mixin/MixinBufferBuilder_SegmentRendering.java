@@ -1,9 +1,9 @@
 package net.irisshaders.batchedentityrendering.mixin;
 
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import net.caffeinemc.mods.sodium.api.memory.MemoryIntrinsics;
 import net.irisshaders.batchedentityrendering.impl.BufferBuilderExt;
+import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.VertexFormat;
 import org.lwjgl.system.MemoryUtil;
 import org.spongepowered.asm.mixin.Dynamic;
 import org.spongepowered.asm.mixin.Mixin;
@@ -25,20 +25,20 @@ public class MixinBufferBuilder_SegmentRendering implements BufferBuilderExt {
 	private VertexFormat format;
 
 	@Shadow
-	private int vertices;
+	private int vertexCount;
 	@Shadow
-	private int nextElementByte;
+	private int elementOffset;
 	@Unique
 	private boolean dupeNextVertex;
 
 	@Shadow
-	private void ensureVertexCapacity() {
+	private void grow() {
 		throw new AssertionError("not shadowed");
 	}
 
 	@Override
 	public void splitStrip() {
-		if (vertices == 0) {
+		if (vertexCount == 0) {
 			// no strip to split, not building.
 			return;
 		}
@@ -48,19 +48,19 @@ public class MixinBufferBuilder_SegmentRendering implements BufferBuilderExt {
 	}
 
 	private void duplicateLastVertex() {
-		int i = this.format.getVertexSize();
-		MemoryIntrinsics.copyMemory(MemoryUtil.memAddress(this.buffer, this.nextElementByte - i), MemoryUtil.memAddress(this.buffer, this.nextElementByte), i);
-		this.nextElementByte += i;
-		++this.vertices;
-		this.ensureVertexCapacity();
+		int i = this.format.getVertexSizeByte();
+		MemoryIntrinsics.copyMemory(MemoryUtil.memAddress(this.buffer, this.elementOffset - i), MemoryUtil.memAddress(this.buffer, this.elementOffset), i);
+		this.elementOffset += i;
+		++this.vertexCount;
+		this.grow();
 	}
 
 	@Inject(method = "end", at = @At("RETURN"))
-	private void batchedentityrendering$onEnd(CallbackInfoReturnable<BufferBuilder.RenderedBuffer> cir) {
+	private void batchedentityrendering$onEnd(CallbackInfoReturnable<BufferBuilder.BuiltBuffer> cir) {
 		dupeNextVertex = false;
 	}
 
-	@Inject(method = "endVertex", at = @At("RETURN"))
+	@Inject(method = "next", at = @At("RETURN"))
 	private void batchedentityrendering$onNext(CallbackInfo ci) {
 		if (dupeNextVertex) {
 			dupeNextVertex = false;

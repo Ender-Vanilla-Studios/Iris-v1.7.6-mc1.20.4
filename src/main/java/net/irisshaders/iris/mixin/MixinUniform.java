@@ -1,7 +1,7 @@
 package net.irisshaders.iris.mixin;
 
 import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.shaders.Uniform;
+import net.minecraft.client.gl.GlUniform;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -10,11 +10,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /**
  * Tries to ensure that texture unit 0 ends up as the semantically default texture unit with Iris extended shaders.
  * <p>
- * Located in {@link Uniform} to avoid a conflict with a Sodium mixin to ShaderInstance.
+ * Located in {@link GlUniform} to avoid a conflict with a Sodium mixin to ShaderInstance.
  */
-@Mixin(Uniform.class)
+@Mixin(GlUniform.class)
 public class MixinUniform {
-	@Inject(method = "glGetUniformLocation", at = @At("RETURN"), cancellable = true)
+	@Inject(method = "getUniformLocation", at = @At("RETURN"), cancellable = true)
 	private static void iris$glGetUniformLocation(int programId, CharSequence name,
 												  CallbackInfoReturnable<Integer> cir) {
 		int location = cir.getReturnValue();

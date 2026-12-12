@@ -14,9 +14,8 @@ import net.irisshaders.iris.shaderpack.properties.ParticleRenderingSettings;
 import net.irisshaders.iris.shaderpack.texture.TextureStage;
 import net.irisshaders.iris.targets.RenderTargetStateListener;
 import net.irisshaders.iris.uniforms.FrameUpdateNotifier;
-import net.minecraft.client.Camera;
-import net.minecraft.client.Minecraft;
-
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.Camera;
 import java.util.List;
 import java.util.OptionalInt;
 
@@ -34,7 +33,7 @@ public class VanillaRenderingPipeline implements WorldRenderingPipeline {
 	@Override
 	public void beginLevelRendering() {
 		// Use the default Minecraft framebuffer and ensure that no programs are in use
-		Minecraft.getInstance().getMainRenderTarget().bindWrite(true);
+		MinecraftClient.getInstance().getFramebuffer().beginWrite(true);
 		GlStateManager._glUseProgram(0);
 	}
 

@@ -20,8 +20,8 @@ import net.irisshaders.iris.gl.framebuffer.GlFramebuffer;
 import net.irisshaders.iris.pipeline.SodiumTerrainPipeline;
 import net.irisshaders.iris.pipeline.WorldRenderingPipeline;
 import net.irisshaders.iris.shadows.ShadowRenderingState;
-import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.util.Identifier;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.opengl.GL43C;
 
@@ -56,7 +56,7 @@ public class IrisChunkProgramOverrides {
 			return null;
 		}
 
-		return new GlShader(ShaderType.VERTEX, new ResourceLocation("iris",
+		return new GlShader(ShaderType.VERTEX, new Identifier("iris",
 			"sodium-terrain-" + pass.toString().toLowerCase(Locale.ROOT) + ".vsh"), source);
 	}
 
@@ -81,7 +81,7 @@ public class IrisChunkProgramOverrides {
 			return null;
 		}
 
-		return new GlShader(IrisShaderTypes.GEOMETRY, new ResourceLocation("iris",
+		return new GlShader(IrisShaderTypes.GEOMETRY, new Identifier("iris",
 			"sodium-terrain-" + pass.toString().toLowerCase(Locale.ROOT) + ".gsh"), source);
 	}
 
@@ -106,7 +106,7 @@ public class IrisChunkProgramOverrides {
 			return null;
 		}
 
-		return new GlShader(IrisShaderTypes.TESS_CONTROL, new ResourceLocation("iris",
+		return new GlShader(IrisShaderTypes.TESS_CONTROL, new Identifier("iris",
 			"sodium-terrain-" + pass.toString().toLowerCase(Locale.ROOT) + ".tcs"), source);
 	}
 
@@ -131,7 +131,7 @@ public class IrisChunkProgramOverrides {
 			return null;
 		}
 
-		return new GlShader(IrisShaderTypes.TESS_EVAL, new ResourceLocation("iris",
+		return new GlShader(IrisShaderTypes.TESS_EVAL, new Identifier("iris",
 			"sodium-terrain-" + pass.toString().toLowerCase(Locale.ROOT) + ".tes"), source);
 	}
 
@@ -158,7 +158,7 @@ public class IrisChunkProgramOverrides {
 			return null;
 		}
 
-		return new GlShader(ShaderType.FRAGMENT, new ResourceLocation("iris",
+		return new GlShader(ShaderType.FRAGMENT, new Identifier("iris",
 			"sodium-terrain-" + pass.toString().toLowerCase(Locale.ROOT) + ".fsh"), source);
 	}
 
@@ -227,7 +227,7 @@ public class IrisChunkProgramOverrides {
 		}
 
 		try {
-			GlProgram.Builder builder = GlProgram.builder(new ResourceLocation("sodium", "chunk_shader_for_"
+			GlProgram.Builder builder = GlProgram.builder(new Identifier("sodium", "chunk_shader_for_"
 				+ pass.getName()));
 
 			if (geomShader != null) {
@@ -385,7 +385,7 @@ public class IrisChunkProgramOverrides {
 		SodiumTerrainPipeline pipeline = getSodiumTerrainPipeline();
 
 		if (pipeline != null) {
-			Minecraft.getInstance().getMainRenderTarget().bindWrite(false);
+			MinecraftClient.getInstance().getFramebuffer().beginWrite(false);
 		}
 	}
 

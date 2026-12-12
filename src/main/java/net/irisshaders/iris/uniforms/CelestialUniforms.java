@@ -1,9 +1,9 @@
 package net.irisshaders.iris.uniforms;
 
-import com.mojang.math.Axis;
 import net.irisshaders.iris.gl.uniform.UniformHolder;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.world.ClientWorld;
+import net.minecraft.util.math.RotationAxis;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
@@ -49,7 +49,7 @@ public final class CelestialUniforms {
 
 		// Apply the fixed -90.0F degrees rotation to mirror the same transformation in renderSky.
 		// But, notably, skip the rotation by the skyAngle.
-		preCelestial.rotate(Axis.YP.rotationDegrees(-90.0F));
+		preCelestial.rotate(RotationAxis.POSITIVE_Y.rotationDegrees(-90.0F));
 
 		// Use this matrix to transform the vector.
 		upVector = preCelestial.transform(upVector);
@@ -64,12 +64,12 @@ public final class CelestialUniforms {
 		return getSunAngle() <= 0.5;
 	}
 
-	private static ClientLevel getWorld() {
-		return Objects.requireNonNull(Minecraft.getInstance().level);
+	private static ClientWorld getWorld() {
+		return Objects.requireNonNull(MinecraftClient.getInstance().world);
 	}
 
 	private static float getSkyAngle() {
-		return getWorld().getTimeOfDay(CapturedRenderingState.INSTANCE.getTickDelta());
+		return getWorld().getSkyAngle(CapturedRenderingState.INSTANCE.getTickDelta());
 	}
 
 	public void addCelestialUniforms(UniformHolder uniforms) {
@@ -107,9 +107,9 @@ public final class CelestialUniforms {
 
 		// This is the same transformation applied by renderSky, however, it's been moved to here.
 		// This is because we need the result of it before it's actually performed in vanilla.
-		celestial.rotate(Axis.YP.rotationDegrees(-90.0F));
-		celestial.rotate(Axis.ZP.rotationDegrees(sunPathRotation));
-		celestial.rotate(Axis.XP.rotationDegrees(getSkyAngle() * 360.0F));
+		celestial.rotate(RotationAxis.POSITIVE_Y.rotationDegrees(-90.0F));
+		celestial.rotate(RotationAxis.POSITIVE_Z.rotationDegrees(sunPathRotation));
+		celestial.rotate(RotationAxis.POSITIVE_X.rotationDegrees(getSkyAngle() * 360.0F));
 
 		celestial.transform(position);
 
@@ -123,9 +123,9 @@ public final class CelestialUniforms {
 
 		// This is the same transformation applied by renderSky, however, it's been moved to here.
 		// This is because we need the result of it before it's actually performed in vanilla.
-		celestial.rotate(Axis.YP.rotationDegrees(-90.0F));
-		celestial.rotate(Axis.ZP.rotationDegrees(sunPathRotation));
-		celestial.rotate(Axis.XP.rotationDegrees(getSkyAngle() * 360.0F));
+		celestial.rotate(RotationAxis.POSITIVE_Y.rotationDegrees(-90.0F));
+		celestial.rotate(RotationAxis.POSITIVE_Z.rotationDegrees(sunPathRotation));
+		celestial.rotate(RotationAxis.POSITIVE_X.rotationDegrees(getSkyAngle() * 360.0F));
 
 		position = celestial.transform(position);
 

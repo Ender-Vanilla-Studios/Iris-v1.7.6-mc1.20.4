@@ -2,8 +2,8 @@ package net.irisshaders.iris.shadows.frustum;
 
 import com.seibel.distanthorizons.api.interfaces.override.rendering.IDhApiShadowCullingFrustum;
 import com.seibel.distanthorizons.api.objects.math.DhApiMat4f;
-import net.minecraft.client.renderer.culling.Frustum;
-import net.minecraft.world.phys.AABB;
+import net.minecraft.client.render.Frustum;
+import net.minecraft.util.math.Box;
 import org.joml.Matrix4f;
 
 public class CullEverythingFrustum extends Frustum implements IDhApiShadowCullingFrustum {
@@ -17,7 +17,7 @@ public class CullEverythingFrustum extends Frustum implements IDhApiShadowCullin
 		return false;
 	}
 
-	public boolean isVisible(AABB box) {
+	public boolean isVisible(Box box) {
 		return false;
 	}
 

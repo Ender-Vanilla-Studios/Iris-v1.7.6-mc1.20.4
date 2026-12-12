@@ -11,20 +11,20 @@ import net.irisshaders.iris.gui.element.widget.OptionMenuConstructor;
 import net.irisshaders.iris.gui.screen.ShaderPackScreen;
 import net.irisshaders.iris.shaderpack.ShaderPack;
 import net.irisshaders.iris.shaderpack.option.menu.OptionMenuContainer;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.ContainerObjectSelectionList;
-import net.minecraft.client.gui.components.events.GuiEventListener;
-import net.minecraft.client.gui.narration.NarratableEntry;
-import net.minecraft.client.gui.navigation.ScreenDirection;
-import net.minecraft.client.gui.navigation.ScreenRectangle;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.TextColor;
-import net.minecraft.util.Mth;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.font.TextRenderer;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.Element;
+import net.minecraft.client.gui.ScreenRect;
+import net.minecraft.client.gui.Selectable;
+import net.minecraft.client.gui.navigation.NavigationDirection;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.widget.ElementListWidget;
+import net.minecraft.text.MutableText;
+import net.minecraft.text.Text;
+import net.minecraft.text.TextColor;
+import net.minecraft.util.Formatting;
+import net.minecraft.util.math.MathHelper;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
@@ -44,7 +44,7 @@ public class ShaderPackOptionList extends IrisContainerObjectSelectionList<Shade
 	private final NavigationController navigation;
 	private OptionMenuContainer container;
 
-	public ShaderPackOptionList(ShaderPackScreen screen, NavigationController navigation, ShaderPack pack, Minecraft client, int width, int height, int top, int bottom, int left, int right) {
+	public ShaderPackOptionList(ShaderPackScreen screen, NavigationController navigation, ShaderPack pack, MinecraftClient client, int width, int height, int top, int bottom, int left, int right) {
 		super(client, width, height, top, bottom, left, right, 24);
 		this.navigation = navigation;
 		this.screen = screen;
@@ -71,7 +71,7 @@ public class ShaderPackOptionList extends IrisContainerObjectSelectionList<Shade
 		return Math.min(400, width - 12);
 	}
 
-	public void addHeader(Component text, boolean backButton) {
+	public void addHeader(Text text, boolean backButton) {
 		this.addEntry(new HeaderEntry(this.screen, this.navigation, text, backButton));
 	}
 
@@ -101,7 +101,7 @@ public class ShaderPackOptionList extends IrisContainerObjectSelectionList<Shade
 		return navigation;
 	}
 
-	public abstract static class BaseEntry extends ContainerObjectSelectionList.Entry<BaseEntry> {
+	public abstract static class BaseEntry extends ElementListWidget.Entry<BaseEntry> {
 		protected final NavigationController navigation;
 
 		protected BaseEntry(NavigationController navigation) {
@@ -110,16 +110,16 @@ public class ShaderPackOptionList extends IrisContainerObjectSelectionList<Shade
 	}
 
 	public static class HeaderEntry extends BaseEntry {
-		public static final Component BACK_BUTTON_TEXT = Component.literal("< ").append(Component.translatable("options.iris.back").withStyle(ChatFormatting.ITALIC));
-		public static final MutableComponent RESET_BUTTON_TEXT_INACTIVE = Component.translatable("options.iris.reset").withStyle(ChatFormatting.GRAY);
-		public static final MutableComponent RESET_BUTTON_TEXT_ACTIVE = Component.translatable("options.iris.reset").withStyle(ChatFormatting.YELLOW);
+		public static final Text BACK_BUTTON_TEXT = Text.literal("< ").append(Text.translatable("options.iris.back").formatted(Formatting.ITALIC));
+		public static final MutableText RESET_BUTTON_TEXT_INACTIVE = Text.translatable("options.iris.reset").formatted(Formatting.GRAY);
+		public static final MutableText RESET_BUTTON_TEXT_ACTIVE = Text.translatable("options.iris.reset").formatted(Formatting.YELLOW);
 
-		public static final MutableComponent RESET_HOLD_SHIFT_TOOLTIP = Component.translatable("options.iris.reset.tooltip.holdShift").withStyle(ChatFormatting.GOLD);
-		public static final MutableComponent RESET_TOOLTIP = Component.translatable("options.iris.reset.tooltip").withStyle(ChatFormatting.RED);
-		public static final MutableComponent IMPORT_TOOLTIP = Component.translatable("options.iris.importSettings.tooltip")
-			.withStyle(style -> style.withColor(TextColor.fromRgb(0x4da6ff)));
-		public static final MutableComponent EXPORT_TOOLTIP = Component.translatable("options.iris.exportSettings.tooltip")
-			.withStyle(style -> style.withColor(TextColor.fromRgb(0xfc7d3d)));
+		public static final MutableText RESET_HOLD_SHIFT_TOOLTIP = Text.translatable("options.iris.reset.tooltip.holdShift").formatted(Formatting.GOLD);
+		public static final MutableText RESET_TOOLTIP = Text.translatable("options.iris.reset.tooltip").formatted(Formatting.RED);
+		public static final MutableText IMPORT_TOOLTIP = Text.translatable("options.iris.importSettings.tooltip")
+			.styled(style -> style.withColor(TextColor.fromRgb(0x4da6ff)));
+		public static final MutableText EXPORT_TOOLTIP = Text.translatable("options.iris.exportSettings.tooltip")
+			.styled(style -> style.withColor(TextColor.fromRgb(0xfc7d3d)));
 
 		private static final int MIN_SIDE_BUTTON_WIDTH = 42;
 		private static final int BUTTON_HEIGHT = 16;
@@ -130,15 +130,15 @@ public class ShaderPackOptionList extends IrisContainerObjectSelectionList<Shade
 		private final IrisElementRow.TextButtonElement resetButton;
 		private final IrisElementRow.IconButtonElement importButton;
 		private final IrisElementRow.IconButtonElement exportButton;
-		private final Component text;
+		private final Text text;
 
-		public HeaderEntry(ShaderPackScreen screen, NavigationController navigation, Component text, boolean hasBackButton) {
+		public HeaderEntry(ShaderPackScreen screen, NavigationController navigation, Text text, boolean hasBackButton) {
 			super(navigation);
 
 			if (hasBackButton) {
 				this.backButton = new IrisElementRow().add(
 					new IrisElementRow.TextButtonElement(BACK_BUTTON_TEXT, this::backButtonClicked),
-					Math.max(MIN_SIDE_BUTTON_WIDTH, Minecraft.getInstance().font.width(BACK_BUTTON_TEXT) + 8)
+					Math.max(MIN_SIDE_BUTTON_WIDTH, MinecraftClient.getInstance().textRenderer.getWidth(BACK_BUTTON_TEXT) + 8)
 				);
 			} else {
 				this.backButton = null;
@@ -154,21 +154,21 @@ public class ShaderPackOptionList extends IrisContainerObjectSelectionList<Shade
 			this.utilityButtons
 				.add(this.importButton, 15)
 				.add(this.exportButton, 15)
-				.add(this.resetButton, Math.max(MIN_SIDE_BUTTON_WIDTH, Minecraft.getInstance().font.width(RESET_BUTTON_TEXT_INACTIVE) + 8));
+				.add(this.resetButton, Math.max(MIN_SIDE_BUTTON_WIDTH, MinecraftClient.getInstance().textRenderer.getWidth(RESET_BUTTON_TEXT_INACTIVE) + 8));
 
 			this.screen = screen;
 			this.text = text;
 		}
 
 		@Override
-		public void render(GuiGraphics guiGraphics, int index, int y, int x, int entryWidth, int entryHeight, int mouseX, int mouseY, boolean hovered, float tickDelta) {
+		public void render(DrawContext guiGraphics, int index, int y, int x, int entryWidth, int entryHeight, int mouseX, int mouseY, boolean hovered, float tickDelta) {
 			// Draw dividing line
 			guiGraphics.fill(x - 3, (y + entryHeight) - 2, x + entryWidth, (y + entryHeight) - 1, 0x66BEBEBE);
 
-			Font font = Minecraft.getInstance().font;
+			TextRenderer font = MinecraftClient.getInstance().textRenderer;
 
 			// Draw header text
-			guiGraphics.drawCenteredString(font, text, x + (int) (entryWidth * 0.5), y + 5, 0xFFFFFF);
+			guiGraphics.drawCenteredTextWithShadow(font, text, x + (int) (entryWidth * 0.5), y + 5, 0xFFFFFF);
 
 			GuiUtil.bindIrisWidgetsTexture();
 
@@ -188,27 +188,27 @@ public class ShaderPackOptionList extends IrisContainerObjectSelectionList<Shade
 
 			// Draw the reset button's tooltip
 			if (this.resetButton.isHovered() || this.resetButton.isFocused()) {
-				Component tooltip = !resetButton.disabled ? RESET_TOOLTIP : RESET_HOLD_SHIFT_TOOLTIP;
-				queueBottomRightAnchoredTooltip(guiGraphics, this.resetButton.getRectangle().getBoundInDirection(ScreenDirection.RIGHT), this.resetButton.getRectangle().position().y(), font, tooltip);
+				Text tooltip = !resetButton.disabled ? RESET_TOOLTIP : RESET_HOLD_SHIFT_TOOLTIP;
+				queueBottomRightAnchoredTooltip(guiGraphics, this.resetButton.getNavigationFocus().getBoundingCoordinate(NavigationDirection.RIGHT), this.resetButton.getNavigationFocus().position().y(), font, tooltip);
 			}
 			// Draw the import/export button tooltips
 			if (this.importButton.isHovered() || this.importButton.isFocused()) {
-				queueBottomRightAnchoredTooltip(guiGraphics, this.importButton.getRectangle().getBoundInDirection(ScreenDirection.RIGHT), this.importButton.getRectangle().position().y(), font, IMPORT_TOOLTIP);
+				queueBottomRightAnchoredTooltip(guiGraphics, this.importButton.getNavigationFocus().getBoundingCoordinate(NavigationDirection.RIGHT), this.importButton.getNavigationFocus().position().y(), font, IMPORT_TOOLTIP);
 			}
 			if (this.exportButton.isHovered() || this.exportButton.isFocused()) {
-				queueBottomRightAnchoredTooltip(guiGraphics, this.exportButton.getRectangle().getBoundInDirection(ScreenDirection.RIGHT), this.exportButton.getRectangle().position().y(), font, EXPORT_TOOLTIP);
+				queueBottomRightAnchoredTooltip(guiGraphics, this.exportButton.getNavigationFocus().getBoundingCoordinate(NavigationDirection.RIGHT), this.exportButton.getNavigationFocus().position().y(), font, EXPORT_TOOLTIP);
 			}
 		}
 
-		private void queueBottomRightAnchoredTooltip(GuiGraphics guiGraphics, int x, int y, Font font, Component text) {
+		private void queueBottomRightAnchoredTooltip(DrawContext guiGraphics, int x, int y, TextRenderer font, Text text) {
 			ShaderPackScreen.TOP_LAYER_RENDER_QUEUE.add(() -> GuiUtil.drawTextPanel(
 				font, guiGraphics, text,
-				x - (font.width(text) + 10), y - 16
+				x - (font.getWidth(text) + 10), y - 16
 			));
 		}
 
 		@Override
-		public List<? extends GuiEventListener> children() {
+		public List<? extends Element> children() {
 			if (backButton != null)
 				return ImmutableList.copyOf(Iterables.concat(utilityButtons.children(), backButton.children()));
 			return ImmutableList.copyOf(utilityButtons.children());
@@ -232,7 +232,7 @@ public class ShaderPackOptionList extends IrisContainerObjectSelectionList<Shade
 		}
 
 		@Override
-		public List<? extends NarratableEntry> narratables() {
+		public List<? extends Selectable> selectableChildren() {
 			return ImmutableList.of();
 		}
 
@@ -265,10 +265,10 @@ public class ShaderPackOptionList extends IrisContainerObjectSelectionList<Shade
 
 			// Displaying a dialog when the game is full-screened can cause severe issues
 			// https://github.com/IrisShaders/Iris/issues/1258
-			if (Minecraft.getInstance().getWindow().isFullscreen()) {
+			if (MinecraftClient.getInstance().getWindow().isFullscreen()) {
 				this.screen.displayNotification(
-					Component.translatable("options.iris.mustDisableFullscreen")
-						.withStyle(ChatFormatting.RED).withStyle(ChatFormatting.BOLD));
+					Text.translatable("options.iris.mustDisableFullscreen")
+						.formatted(Formatting.RED).formatted(Formatting.BOLD));
 				return false;
 			}
 
@@ -285,7 +285,7 @@ public class ShaderPackOptionList extends IrisContainerObjectSelectionList<Shade
 						return;
 					}
 
-					if (Minecraft.getInstance().screen == originalScreen) {
+					if (MinecraftClient.getInstance().currentScreen == originalScreen) {
 						path.ifPresent(originalScreen::importPackOptions);
 					}
 				});
@@ -303,10 +303,10 @@ public class ShaderPackOptionList extends IrisContainerObjectSelectionList<Shade
 
 			// Displaying a dialog when the game is full-screened can cause severe issues
 			// https://github.com/IrisShaders/Iris/issues/1258
-			if (Minecraft.getInstance().getWindow().isFullscreen()) {
+			if (MinecraftClient.getInstance().getWindow().isFullscreen()) {
 				this.screen.displayNotification(
-					Component.translatable("options.iris.mustDisableFullscreen")
-						.withStyle(ChatFormatting.RED).withStyle(ChatFormatting.BOLD));
+					Text.translatable("options.iris.mustDisableFullscreen")
+						.formatted(Formatting.RED).formatted(Formatting.BOLD));
 				return false;
 			}
 
@@ -362,7 +362,7 @@ public class ShaderPackOptionList extends IrisContainerObjectSelectionList<Shade
 		}
 
 		@Override
-		public void render(GuiGraphics guiGraphics, int index, int y, int x, int entryWidth, int entryHeight, int mouseX, int mouseY, boolean hovered, float tickDelta) {
+		public void render(DrawContext guiGraphics, int index, int y, int x, int entryWidth, int entryHeight, int mouseX, int mouseY, boolean hovered, float tickDelta) {
 			this.cachedWidth = entryWidth;
 			this.cachedPosX = x;
 
@@ -378,7 +378,7 @@ public class ShaderPackOptionList extends IrisContainerObjectSelectionList<Shade
 				AbstractElementWidget<?> widget = widgets.get(i);
 				boolean widgetHovered = (hovered && (getHoveredWidget(mouseX) == i)) || getFocused() == widget;
 
-				widget.bounds = new ScreenRectangle(x + (int) ((singleWidgetWidth + 2) * i), y, (int) singleWidgetWidth, entryHeight + 2);
+				widget.bounds = new ScreenRect(x + (int) ((singleWidgetWidth + 2) * i), y, (int) singleWidgetWidth, entryHeight + 2);
 				widget.render(guiGraphics, mouseX, mouseY, tickDelta, widgetHovered);
 
 				screen.setElementHoveredStatus(widget, widgetHovered);
@@ -386,9 +386,9 @@ public class ShaderPackOptionList extends IrisContainerObjectSelectionList<Shade
 		}
 
 		public int getHoveredWidget(int mouseX) {
-			float positionAcrossWidget = ((float) Mth.clamp(mouseX - cachedPosX, 0, cachedWidth)) / cachedWidth;
+			float positionAcrossWidget = ((float) MathHelper.clamp(mouseX - cachedPosX, 0, cachedWidth)) / cachedWidth;
 
-			return Mth.clamp((int) Math.floor(widgets.size() * positionAcrossWidget), 0, widgets.size() - 1);
+			return MathHelper.clamp((int) Math.floor(widgets.size() * positionAcrossWidget), 0, widgets.size() - 1);
 		}
 
 		@Override
@@ -402,12 +402,12 @@ public class ShaderPackOptionList extends IrisContainerObjectSelectionList<Shade
 		}
 
 		@Override
-		public @NotNull List<? extends GuiEventListener> children() {
+		public @NotNull List<? extends Element> children() {
 			return ImmutableList.copyOf(widgets);
 		}
 
 		@Override
-		public @NotNull List<? extends NarratableEntry> narratables() {
+		public @NotNull List<? extends Selectable> selectableChildren() {
 			return ImmutableList.copyOf(widgets);
 		}
 	}

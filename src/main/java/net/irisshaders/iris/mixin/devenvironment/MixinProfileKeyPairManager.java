@@ -1,8 +1,8 @@
 package net.irisshaders.iris.mixin.devenvironment;
 
-import net.minecraft.client.multiplayer.ProfileKeyPairManager;
+import net.minecraft.client.session.ProfileKeys;
 import org.spongepowered.asm.mixin.Mixin;
 
-@Mixin(ProfileKeyPairManager.class)
+@Mixin(ProfileKeys.class)
 public interface MixinProfileKeyPairManager {
 }

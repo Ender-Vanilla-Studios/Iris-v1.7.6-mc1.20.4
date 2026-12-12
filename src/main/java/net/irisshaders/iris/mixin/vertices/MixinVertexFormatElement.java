@@ -1,6 +1,6 @@
 package net.irisshaders.iris.mixin.vertices;
 
-import com.mojang.blaze3d.vertex.VertexFormatElement;
+import net.minecraft.client.render.VertexFormatElement;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -11,9 +11,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(VertexFormatElement.class)
 public class MixinVertexFormatElement {
-	@Inject(method = "supportsUsage", at = @At("HEAD"), cancellable = true)
-	private void iris$fixGenericAttributes(int index, VertexFormatElement.Usage type, CallbackInfoReturnable<Boolean> cir) {
-		if (type == VertexFormatElement.Usage.GENERIC || type == VertexFormatElement.Usage.PADDING) {
+	@Inject(method = "isValidType", at = @At("HEAD"), cancellable = true)
+	private void iris$fixGenericAttributes(int index, VertexFormatElement.Type type, CallbackInfoReturnable<Boolean> cir) {
+		if (type == VertexFormatElement.Type.GENERIC || type == VertexFormatElement.Type.PADDING) {
 			cir.setReturnValue(true);
 		}
 	}
